@@ -1,0 +1,6 @@
+- Read spec.md before making any change.
+- After each request, add an entry to prompts.md: who entered the prompt (use `git config user.name`), what they asked, what you changed, and whether it worked.
+- Pull before starting work, and push after every change that passes validation.
+- Use US customary units (ft, bags, lbs) and label every number shown to the user.
+- Keep all game code inside a single `index.html` file so it runs directly on GitHub Pages.
+- Rerun the validation cases in spec.md after every change.
