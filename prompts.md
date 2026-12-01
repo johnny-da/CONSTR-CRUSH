@@ -11,3 +11,9 @@
 - **Asked:** Commit the updated `spec.md` and push it to GitHub.
 - **Changed:** Prepared the specification and this prompt log for a documentation commit.
 - **Worked:** Yes; the documentation changes were committed and pushed.
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** If the user says a prompt to you, will it be recorded under their name in `prompts.md`?
+- **Changed:** Recorded this prompt-log question and explained the repository workflow.
+- **Worked:** Yes; future prompts are recorded under the Git user's name.
