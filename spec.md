@@ -1,0 +1,35 @@
+# Construction Crush — Specification
+
+## Purpose
+Construction Crush is a fast-paced, cartoony material-yard browser game where players fulfill incoming contractor truck orders under time pressure. Players drag and drop standard US customary material bundles (lumber, concrete, rebar/steel) into waiting trucks to match exact order quantities before the contractor loses patience and drains the player's life bar. The player wants to play for as long as possible and collects a higher score as the game goes on, and the scores are recorded so that the high score can be seen at the end of each game.
+Fulfilled Order: An order is fulfilled with zero error when the sum of matching-material bundles loaded into that truck equals the order's target quantity (Loaded === Target). Submitting an order that is short (Loaded < Target), over (Loaded > Target), or contains wrong materials counts as an imperfect/incorrect order and deals life-bar damage proportional to the error.
+Units/Interchangeability: Each material uses a single fixed unit shown on both the order ticket and the bundle labels—2x4 Lumber in linear feet (ft), Concrete in bags (bags), and Steel Rebar in linear feet (ft). Units are not interchangeable
+Goal:The game is primarily for fast-paced entertainment; practicing quick mental addition and spotting standard bundle sizes is a secondary side effect rather than a formal lesson. High scores persist in browser localStorage on the player's device across page reloads (with a fallback to in-memory session storage if localStorage is unavailable) and are displayed on the Title Screen and Game Over Screen.
+## Users
+Primary users: Construction management and civil engineering students, plus general casual players looking for a quick, arcade-style challenge
+Assumed knowledge: Basic familiarity with US customary construction units (linear feet, cubic yards/bags, pounds/sticks) and mental addition. No prior CAD or estimating software experience required. Each material bundle displays its unit and value clearly on the card/bin, and the Title Screen provides a 3-step visual guide plus a Relaxed / Standard pace toggle Pace modes: Relaxed and Standard differ throughout the entire game, not just at the start: Relaxed starts with longer truck patience timers and applies smaller wave-to-wave timer reductions (slower decay), while Standard starts with tighter timers and steeper timer reductions as waves advance
+## Platform and structure
+Platform: Single-file client-side web app (index.html containing HTML, CSS, and vanilla JavaScript) deployed on GitHub Pages with no external backend. High scores store locally in localStorage.
+Repository vs. published site: index.html is the published site; spec.md, AGENTS.md, prompts.md, and README.md remain in the GitHub repository for documentation, prompt logging, and grading.
+Responsive layout & input modes: Designed for desktop, tablet, and mobile viewports (down to 360px wide) using mouse drag-and-drop, touch tap-to-place, and keyboard navigation:
+Keyboard workflow: Press Tab / Shift+Tab (or arrow keys within a group) to move focus across yard bundle buttons, truck slots, loaded bundle chips, Clear Truck, and Ship Truck. Press Enter or Space on a bundle to select/place it into the active truck, press Enter or Space on a loaded bundle chip inside a truck to remove that bundle, press Enter or Space on a truck slot to make it active, and press Enter or Space on Ship Truck to submit the active truck.
+## Inputs
+Bundle types, units & stock: Infinite stock of standard bundles per material (cannot be split; multiple bundles can be combined in one truck):
+2x4 Lumber (ft): 10 ft, 8 ft, 4 ft, 2 ft, 1 ft
+Concrete (bags): 50 bags, 20 bags, 10 bags, 5 bags, 1 bag
+Steel Rebar (ft): 20 ft, 10 ft, 5 ft, 2 ft, 1 ft
+Truck queue, active selection & mixed materials: Up to 3 trucks can wait in the bay at once. Each truck displays its own distinct order ticket (material type, target quantity, unit) and individual patience bar. New trucks arrive on a wave-based spawn timer when fewer than 3 trucks are waiting; if a truck's patience hits zero, it leaves angry and deals timeout damage. Clicking/tapping a truck makes it the active truck (if no truck is explicitly selected yet, the oldest waiting truck defaults to active; if that active truck leaves on timeout, selection moves to the next waiting truck, or none if the bay is empty). Other waiting trucks continue counting down their patience timers while one truck is active. A truck can hold mixed materials if the player drops them in, and any bundle whose material does not match that truck's order counts as a wrong-material error (excluded from the target material's loaded sum and penalized separately).
+Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. Clicking Ship Truck evaluates the active truck's load against its order:
+Exact match: Truck departs happy, score increases, and the next waiting truck (if any) becomes active.
+Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and re-ship as long as the truck's patience timer has not expired and life remains above 0.
+Game state controls:
+Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and starts timers.
+Pause / Resume: Freezes truck arrival timers, truck patience timers, and active animations while preserving current loads and HP until resumed.
+Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start while keeping saved high scores in localStorage.
+## Calculations
+## Outputs
+## Screens
+## Out of scope
+## Team workflow
+## Validation plan
+## Design review
