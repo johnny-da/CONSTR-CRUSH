@@ -80,6 +80,13 @@ Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses t
 3. **Pause overlay:** Dims the game, shows Resume and Restart buttons. Timers and animations freeze.
 4. **Game over screen:** Final stats (see Outputs), high score, and a Play Again button that returns to gameplay, plus a link back to the title screen.
 ## Out of scope
+- Multiplayer or online leaderboards (high scores are local to the player's browser only)
+- User accounts or cloud-saved progress
+- Splitting or cutting bundles into partial amounts
+- Unit conversions between materials (e.g., ft to bags)
+- Truck-bed physics or weight limits
+- More than three materials, or user-uploaded materials or audio
+- Realistic pricing, estimating, or code-compliance accuracy; this is entertainment, not training
 ## Team workflow
 ## Validation plan
 ## Design review
