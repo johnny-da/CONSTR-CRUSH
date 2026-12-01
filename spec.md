@@ -75,6 +75,10 @@ Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses t
 - **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line.
 - **Sound (optional):** Short effects (honk, ding) generated in code. No audio files.
 ## Screens
+**Title screen:** Cartoony yard background, game title, 3-step visual "How to Play," Relaxed / Standard toggle, high score, and a Start Shift button.
+2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with up to 3 trucks, each with an order ticket and patience bar. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). Controls: Clear Truck, Ship Truck, Pause.
+3. **Pause overlay:** Dims the game, shows Resume and Restart buttons. Timers and animations freeze.
+4. **Game over screen:** Final stats (see Outputs), high score, and a Play Again button that returns to gameplay, plus a link back to the title screen.
 ## Out of scope
 ## Team workflow
 ## Validation plan
