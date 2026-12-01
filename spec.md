@@ -26,9 +26,10 @@ Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck r
 Exact match: Truck departs happy, score increases, and the next waiting truck (if any) becomes active.
 Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and re-ship as long as the truck's patience timer has not expired and life remains above 0.
 Repeated bad submissions: A bad ship attempt starts a 500 ms Ship Truck input cooldown, but it does not remove or replace the truck. A repeated submission may deal damage again only after the cooldown and only if the load or truck state has changed since the previous accepted bad submission.
+Repeated-submission signature: A load change means the active truck's matching and wrong-material bundle counts changed. Selecting another truck is also a truck-state change. Repeated attempts on the same truck with the same bundle counts remain blocked after the cooldown. Switching away and back does not change the current load signature and does not permit another repeated attempt.
 Game state controls:
 Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and starts timers.
-Pause / Resume: Freezes truck arrival timers, truck patience timers, and active animations while preserving current loads and HP until resumed.
+Pause / Resume: Freezes truck arrival timers, truck patience timers, departure and feedback animations, the 500 ms Ship Truck cooldown, and active visual effects while preserving current loads and HP until resumed.
 Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start while keeping saved high scores in localStorage.
 ## Calculations
 **Order generation (always solvable):** Each order picks one material, then adds up 2 + floor((Wave - 1) / 2) randomly chosen bundles of that material (max 6). The bundle combination is rerolled when its sum exceeds the wave target cap. The sum is the Target, so every order can be built exactly. Target caps increase with waves to keep mental addition readable:
@@ -45,6 +46,7 @@ Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers bac
 **Exact match:** Loaded == Target AND zero wrong-material bundles.
 
 **Error %:** Error % = |Loaded - Target| / Target x 100. An empty truck is 100% error.
+For a timeout, Loaded is the current matching-material sum and Wrong-material bundles remain separate. The timeout Error % still uses `|Loaded - Target| / Target × 100`; an empty timeout is 100%.
 
 **Damage per Ship Truck click (HP, 0-100 scale):**
 
@@ -85,11 +87,11 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 - **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket (material, target, unit).
 - **Running total:** The active truck shows "Loaded: X of Target Y (unit)" and updates as bundles are added or removed.
 - **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line. Worst mistake is the largest quantity Error % from an accepted bad ship attempt or timeout; an empty truck is 100% error for this statistic.
-- **Sound (optional):** Short effects (honk, ding) generated in code. No audio files.
-- **Animation timing:** Feedback animations must last no more than 1 second. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
+- **Sound:** Short honk and ding effects are generated in code. No audio files are used. A visible mute control is available on title and in-game screens.
+- **Animation timing:** Ordinary feedback animations must last no more than 1 second. The final lethal truck animation may last up to 5 seconds, but the game ends and the game-over summary is shown after that animation completes. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
 ## Screens
 **Title screen:** Cartoony yard background with the title centered, followed by a smaller subtitle centered directly underneath it. The title and subtitle use red text and a heavy block font. The title screen includes a 3-step visual "How to Play," Relaxed / Standard pace toggle, high score, and a Start Shift button. Pace can be changed only on the title screen; it cannot be changed during gameplay or from the pause overlay.
-2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with up to 3 trucks, each with an order ticket and patience bar. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). Controls: Clear Truck, Ship Truck, Pause. Each truck should occupy approximately 12.5% of the gameplay viewport width and enough vertical space to remain readable, so three trucks fit comfortably across the loading bay.
+2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with up to 3 trucks, each with an order ticket and patience bar. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). Controls: Clear Truck, Ship Truck, Pause. Each truck should occupy approximately 12.5% of the gameplay viewport width on large screens and enough vertical space to remain readable. On viewports below 600 px wide, waiting trucks stack in a scrollable or vertically expanded bay with wider cards instead of each remaining at 12.5% width.
 3. **Pause overlay:** Dims the game, shows Resume and Restart buttons. Timers and animations freeze.
 4. **Game over screen:** Final stats (see Outputs), high score, and a Play Again button that returns to gameplay, plus a link back to the title screen.
 ## Out of scope
@@ -104,6 +106,233 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 All implementation changes begin from this specification. The implementation owner changes only `index.html` for game code and updates the specification or documentation when behavior intentionally changes. After each implementation or documentation request, the prompt owner adds a dated entry to `prompts.md` containing their Git username, request, changes, and validation result. Documentation is committed and pushed after successful validation.
 
 ## Validation plan
+
+Use the browser build of index.html and a clean browser profile for each run unless a case explicitly seeds saved data. Record the pace, wave, order, load, HP, score, streak, and accuracy before and after each action. A case passes only when the observed result matches the expected result and no unrelated game state changes. Use deterministic/random-seed support or a temporary test fixture for numeric boundary cases; do not rely on waiting for a rare random order. These are validation procedures, not implementation requirements.
+
+Core game rules and calculations
+
+ID
+
+What to test
+
+Steps and expected result
+
+How to know it worked / break attempt
+
+V1
+
+Units and bundle labels
+
+Inspect every lumber, concrete, and rebar bundle and order ticket. Lumber and rebar are labeled in ft; concrete is labeled in bags. Values match the listed standard bundle sizes.
+
+Compare all labels against Inputs. Try to place one material into an order for another: units never convert and that bundle is treated as wrong material.
+
+V2
+
+Order generation and solvability
+
+Generate orders across waves 1, 2, 3, 4, 7, 9, and 10+, covering each material. Each order uses the specified number of bundles (2 + floor((Wave - 1) / 2), up to 6), and its target is the sum of those bundles.
+
+Rebuild each target from the same material's available bundle sizes and confirm it is exact and within that wave's cap. Repeatedly generate orders at the highest waves to catch cap/reroll failures.
+
+V3
+
+Loaded quantity and mixed materials
+
+Add and remove bundles of matching and nonmatching materials, including multiple bundles of the same size.
+
+The running total includes only matching-material bundles, updates after every add/remove/clear, and displays the order's unit. Wrong materials remain visible as loaded but do not increase the matching total.
+
+V4
+
+Exact shipment and scoring
+
+Ship an exact load with no wrong-material bundles. Repeat with patience seconds chosen to exercise 0, 1, and larger values, and streak values 0, 1, and a value that reaches the 2.0 cap.
+
+Truck departs happy; no HP is lost; points equal (100 + 5 × floor(patience seconds left)) × the pre-shipment multiplier, rounded down. Streak increases by one and wave changes only after every third completed order.
+
+V5
+
+Quantity-damage thresholds
+
+With a controlled target of 100, submit loads producing 100%, 90%, 89%, 75%, 74%, and 0% error. Include an empty truck.
+
+Damage is 0 at exact quantity, 10 at 10%, 20 just above 10% and at 25%, and 35 above 25%; an empty load is 100% error and takes 35 HP. HP never drops below 0.
+
+V6
+
+Wrong-material and combined damage
+
+Submit an otherwise exact load with one wrong-material bundle, then with multiple wrong-material bundles. Also combine a quantity error with wrong materials.
+
+Add 15 HP damage per wrong-material bundle to the quantity damage. Exact quantity with one wrong bundle is not an exact shipment. Check that displayed HP and the damage pop-up agree.
+
+V7
+
+Bad shipment recovery and cooldown
+
+Submit a bad load, click Ship repeatedly during the 500 ms cooldown, then retry unchanged after the cooldown. Change the load (or truck state) and retry after cooldown.
+
+The click during cooldown is ignored. An unchanged bundle signature cannot cause another accepted damage event after the cooldown. Changing matching or wrong-material bundle counts can be accepted, and selecting a different truck is a truck-state change but switching away and back does not create a new signature. Bad attempts leave the truck in place, reset streak, and count once each when accepted. Clear Truck and correct the load before patience expires to confirm recovery remains possible.
+
+V8
+
+Patience, timeout, and active truck
+
+Let a non-active truck's timer expire, then test the active truck timing out, including when it is the only truck.
+
+All waiting trucks count down. A timeout removes that truck, deals 30 HP once, resets streak, records one timeout, and selects the oldest remaining truck or none. Try rapid selection changes and verify the selected truck's load stays with that truck.
+
+V9
+
+Arrival and full bay
+
+Confirm the first truck appears immediately. Fill all three slots as the spawn interval expires, then ship or time out one truck.
+
+No fourth truck appears while full. The spawn timer retries at the next interval and a new truck appears when there is space. A successful spawn resets the interval.
+
+V10
+
+Pause, resume, and restart
+
+Pause while trucks have partial loads, timers, feedback animations, and the 500 ms cooldown are active; wait; resume. Then restart during a run.
+
+During pause, patience, arrivals, departure and feedback animations, visual pulses, and the 500 ms cooldown freeze; loads and HP remain. Resume continues the remaining timers and animations. Restart returns to 0 score, 100 HP, Wave 1, empty bay, initial timers, and no remaining cooldown or animation, while preserving the saved high score.
+
+V11
+
+Waves and difficulty formulas
+
+Check patience and spawn intervals at wave 1 and later waves for both pace modes, including values below each floor.
+
+Values match max(floor, start × (1 - reduction)^(Wave - 1)) with the documented mode-specific constants. They never pass below the floor; Relaxed remains slower than Standard as waves advance.
+
+V12
+
+Accuracy and worst mistake
+
+Create a known mix of exact shipments, accepted bad submissions, and timeouts. Include bad submissions at different error rates, a timeout with mixed-material Loaded quantity, and an empty truck.
+
+Accuracy equals exact shipments divided by all counted events, rounded to a whole percent. Worst mistake is the largest quantity error among accepted bad shipments/timeouts: timeout Loaded uses matching-material bundles, and an empty load contributes 100%. A click rejected by cooldown is not counted.
+
+V13
+
+High-score persistence and bad storage
+
+Finish runs below and above a seeded high score; reload the page. Repeat with localStorage disabled, malformed text, a negative number, a decimal, and a nonnumeric value.
+
+Only a new higher final score replaces the stored value; it is a nonnegative integer string under constr-crush-high-score and appears on the title and game-over screens. Invalid/unavailable storage behaves as 0 and uses the in-memory fallback for the page session without crashing.
+
+Interaction, accessibility, and layout
+
+ID
+
+What to test
+
+Steps and expected result
+
+How to know it worked / break attempt
+
+V14
+
+Mouse, touch, and keyboard workflows
+
+Place, remove, clear, select, and ship bundles using mouse drag-and-drop, touch tap-to-place, and keyboard only. Test Tab/Shift+Tab and arrow navigation within groups; activate controls with Enter and Space.
+
+Each method performs the same game action once. Focus is visible and reaches bundle buttons, trucks, loaded chips, Clear, and Ship. Rapid taps/keypresses must not duplicate a bundle or shipment.
+
+V15
+
+Touch targets and narrow screens
+
+Check desktop, tablet, 600 px, and 360 px-wide mobile layouts, portrait and landscape. Measure interactive targets and truck-card overflow.
+
+No essential control is clipped or overlaps another; all touch targets are at least 44 × 44 px. Desktop and tablet may show three trucks across the bay at approximately 12.5% width. Below 600 px, cards stack or expand wider in a readable bay without hiding order, unit, load, or patience information. Repeatedly add remove controls to confirm no fixed-width overflow.
+
+V16
+
+Accessibility status and motion
+
+Use keyboard navigation and a screen reader/accessibility tree. Change score, HP, active truck, shipment, and timeout. Enable reduced-motion mode and use mute.
+
+Focus indicators are visible; status changes are announced with text/ARIA; mute is visible and works. Reduced motion removes nonessential movement while preserving readable state and feedback. Ordinary feedback animations last no more than 1 second; the final lethal animation may last up to 5 seconds and honors reduced-motion settings.
+
+V17
+
+Screens and pace selection
+
+Check title, gameplay, pause, and game-over screens; choose each pace and play through several waves. Try to change pace during play and from pause.
+
+Title has the centered red block-font title/subtitle, 3-step guide, pace toggle, high score, and Start. Pause offers Resume/Restart and freezes play. Game over shows all required stats and navigation. Pace is selectable only on title and affects timer values throughout the run.
+
+V18
+
+Lethal shipment and final feedback
+
+Reduce HP to 10 or less, then submit a bad load that deals enough damage to reach 0. Repeat with a timeout that reaches 0.
+
+The lethal action locks further gameplay, plays its feedback for no more than 5 seconds, and then shows the game-over summary. No second timeout or shipment damages or counts during the feedback. The final summary preserves the score, high score, orders, accuracy, and largest quantity mistake.
+
+V19
+
+Ship, timeout, and spawn race conditions
+
+At the same timestamp, attempt an exact shipment while patience expires and test a timeout while a truck is departing or a spawn slot becomes available.
+
+Only one outcome is accepted for the race: patience zero resolves as timeout unless the shipment was processed first. The truck leaves exactly once, no duplicate points or HP damage occur, and the spawn timer uses one available slot.
+
+V20
+
+Wrong-material bundle removal
+
+Load one or more wrong-material bundles, ship or clear the truck, and remove each wrong-material chip individually.
+
+Only the selected wrong-material chip is removed. Matching loaded quantity does not change when a wrong chip is removed, while wrong-material damage is recalculated at the next accepted submission.
+
+V21
+
+Streak and accuracy reset boundaries
+
+At streak 0, 9, and 10, submit an exact order, then submit a bad order and timeout. Record accuracy after every event.
+
+The exact order uses the pre-shipment streak multiplier and changes streak to 1, 10, or 11. A bad submission or timeout resets streak immediately to 0. Exact, bad, and timeout event counting follows V12 without counting cooldown-rejected clicks.
+
+V22
+
+Cap boundary and reroll behavior
+
+Seed or fixture-generate every material at wave 3, 4, 9, and 10. Force randomly chosen sums both below and above the target cap.
+
+No target exceeds its wave cap. A combination above the cap is rerolled until it fits; rerolls do not change bundle count or violate the available bundle list.
+
+V23
+
+Generated audio and reduced motion
+
+Trigger a shipment, wrong submission, timeout, and mute toggle. Also enable the browser's reduced-motion setting.
+
+Honk/ding effects use no external files and remain silent after mute is enabled. Muting persists only within the expected page/session state; reduced motion removes nonessential truck movement and pulses while preserving essential status changes.
+
+V24
+
+Final-screen persistence after reload
+
+Complete a run with a new high score, reload the page, and test Back to Title, Play Again, and browser Back/Forward navigation.
+
+The high score remains under constr-crush-high-score, Play Again starts a reset run, Back to Title preserves the saved high score, and browser navigation never corrupts loads or restores a stale run.
+
+V25
+
+Rapid input and long sessions
+
+Rapidly tap/click/keypress Ship, Clear, bundle add, and truck selection for 60 seconds. Leave the game running for several spawn cycles until the bay fills and empties.
+
+No bundle duplicates, negative HP, extra shipments, spawn overflow, or timer drift occurs. Clearing and selecting remain tied to the intended truck, and all three slots stay the only waiting-truck limit.
+
+Release evidence
+
+For each case, record pass/fail, browser/device and viewport, pace, relevant setup values, observed result, and a screenshot or short screen recording for visual or interaction checks. Log any mismatch with the case ID and steps to reproduce. Do not mark the build validated until all required cases pass and failures are corrected or documented as intentional specification changes. Manual playtests should also review pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior as described in Design review.
+
 - Verify each bundle and material target uses the documented fixed US customary unit.
 - Verify every generated order is solvable from the selected material's available bundles and within its wave target cap.
 - Verify exact, short, overfilled, empty, and wrong-material shipments apply the documented damage.

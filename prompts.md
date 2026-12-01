@@ -41,3 +41,9 @@
 - **Asked:** Which opinions were needed for the remaining specification changes?
 - **Changed:** No game code or specification text changed. Recorded the requested decision categories and the user's preferred behaviors.
 - **Worked:** Yes; design decisions were collected for the repeat-signature, timeout, mobile-truck, game-over, cooldown, sound, spawn, and pause rules.
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** Review the validation plan, make necessary changes, resolve any needed opinions, and add extra cases.
+- **Changed:** Updated `spec.md` with explicit repeated-submission signatures, pause behavior, timeout error calculation, required generated sound and mute behavior, mobile truck stacking, final lethal animation limits, and validation cases V18-V25. No game code changed.
+- **Worked:** Yes; specification and validation-plan changes passed the Git diff check before commit.
