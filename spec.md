@@ -66,6 +66,14 @@ Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses t
 
 **High score:** If final score > saved high score, save it to localStorage.
 ## Outputs
+- **Life bar:** Green at 60-100 HP, yellow at 30-59 HP, red below 30 HP. It animates smoothly when HP changes. The pulse speeds up as HP drops (no pulse above 60 HP, slow pulse in yellow, fast aggressive pulse in red).
+- **Truck patience bar:** Each truck's bar shrinks as time runs out and changes green to yellow to red.
+- **Correct order:** Truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
+- **Wrong order or timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and (on timeout) the truck drives off angry.
+- **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket (material, target, unit).
+- **Running total:** The active truck shows "Loaded: X of Target Y (unit)" and updates as bundles are added or removed.
+- **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line.
+- **Sound (optional):** Short effects (honk, ding) generated in code. No audio files.
 ## Screens
 ## Out of scope
 ## Team workflow
