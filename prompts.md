@@ -17,3 +17,9 @@
 - **Asked:** If the user says a prompt to you, will it be recorded under their name in `prompts.md`?
 - **Changed:** Recorded this prompt-log question and explained the repository workflow.
 - **Worked:** Yes; future prompts are recorded under the Git user's name.
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** Read `spec.md` and review the design without writing code, point out problems, and suggest improvements.
+- **Changed:** No game code. Reviewed the full specification for design problems and improvement opportunities; recorded this request.
+- **Worked:** Yes; design review findings are provided in the response.
