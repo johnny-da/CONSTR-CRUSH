@@ -23,3 +23,9 @@
 - **Asked:** Read `spec.md` and review the design without writing code, point out problems, and suggest improvements.
 - **Changed:** No game code. Reviewed the full specification for design problems and improvement opportunities; recorded this request.
 - **Worked:** Yes; design review findings are provided in the response.
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** Make the suggested specification changes, including largest-percentage-worst-mistake, title-only pace selection, the centered red block title and subtitle, truck sizing, animation limits, and wave target caps.
+- **Changed:** Updated `spec.md` with clarified scoring, spawn, truck selection, repeated-submission, target-generation, storage, accessibility, layout, animation, team workflow, validation, and design-review rules. No game code changed.
+- **Worked:** Yes; specification validation and the Git diff check passed before commit.
