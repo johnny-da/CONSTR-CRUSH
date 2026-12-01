@@ -35,3 +35,9 @@
 - **Asked:** Read `spec.md` again and identify any remaining problems or suggested improvements without writing code.
 - **Changed:** No game code or specification text changed. Reviewed the specification for remaining ambiguity and implementation risks; recorded this request.
 - **Worked:** Yes; design-review findings are provided in the response.
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** Which opinions were needed for the remaining specification changes?
+- **Changed:** No game code or specification text changed. Recorded the requested decision categories and the user's preferred behaviors.
+- **Worked:** Yes; design decisions were collected for the repeat-signature, timeout, mobile-truck, game-over, cooldown, sound, spawn, and pause rules.
