@@ -27,6 +27,44 @@ Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and s
 Pause / Resume: Freezes truck arrival timers, truck patience timers, and active animations while preserving current loads and HP until resumed.
 Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start while keeping saved high scores in localStorage.
 ## Calculations
+**Order generation (always solvable):** Each order picks one material, then adds up 2 + floor((Wave - 1) / 2) randomly chosen bundles of that material (max 6). That sum is the Target, so every order can be built exactly.
+
+**Loaded quantity:** Loaded = sum of bundle sizes in the truck that match the order's material. Wrong-material bundles are not counted in Loaded.
+
+**Exact match:** Loaded == Target AND zero wrong-material bundles.
+
+**Error %:** Error % = |Loaded - Target| / Target x 100. An empty truck is 100% error.
+
+**Damage per Ship Truck click (HP, 0-100 scale):**
+
+| Condition | Damage |
+|---|---|
+| Error = 0% | 0 HP |
+| 0% < Error <= 10% | 10 HP |
+| 10% < Error <= 25% | 20 HP |
+| Error > 25% | 35 HP |
+| Each wrong-material bundle | +15 HP |
+| Truck patience hits 0 (timeout) | 30 HP |
+
+Total damage = quantity damage + wrong-material damage. Damage applies on every Ship Truck click on a bad load. HP is clamped between 0 and 100. The game ends when HP <= 0.
+
+**Score:** Points per exact order = (100 + 5 x seconds of patience left) x streak multiplier. Streak multiplier = min(1 + 0.1 x streak, 2.0). The streak goes up 1 per exact order and resets to 0 on any bad ship or timeout.
+
+**Waves and difficulty:** Wave = floor(orders completed / 3) + 1.
+
+| Setting | Relaxed | Standard |
+|---|---|---|
+| Starting patience | 40 s | 30 s |
+| Patience reduction per wave | 5% | 10% |
+| Patience floor | 20 s | 12 s |
+| Starting truck spawn interval | 18 s | 12 s |
+| Spawn interval floor | 8 s | 5 s |
+
+Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses the same formula with its own values.
+
+**Accuracy %:** Exact orders / (ship clicks + timeouts) x 100.
+
+**High score:** If final score > saved high score, save it to localStorage.
 ## Outputs
 ## Screens
 ## Out of scope
