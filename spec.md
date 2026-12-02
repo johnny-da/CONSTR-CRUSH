@@ -76,12 +76,12 @@ Total damage = quantity damage + wrong-material damage. Damage applies on every 
 Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses the same formula with its own values.
 
 **Accuracy %:** Exact orders / (accepted bad submissions + exact shipments + timeouts) x 100.
-Every accepted bad submission, timeout, and exact shipment counts once toward this calculation. Results are rounded to a whole percentage for display.
+Every accepted bad submission, timeout, and exact shipment counts once toward this calculation. Results are rounded to a whole percentage for display. Before any counted event, accuracy displays as 0%.
 
-**High score:** If final score > saved high score, save it to localStorage. The storage key is `constr-crush-high-score`. Persist the value as a decimal integer string. If localStorage is unavailable, contains invalid data, or contains a negative/non-integer value, treat the saved high score as 0 and use in-memory session storage; remove or replace invalid stored data when possible. The in-memory fallback lasts only for the current page session.
+**High score:** If final score > saved high score, save it to localStorage. The storage key is `constr-crush-high-score`. Persist the value as a decimal integer string. If localStorage is unavailable, contains invalid data, or contains a negative/non-integer/unsafe-integer value, treat the saved high score as 0 and use in-memory session storage; remove or replace invalid stored data when possible. The in-memory fallback lasts only for the current page session. Numeric game quantities and test fixtures must be finite nonnegative safe integers; targets must be positive. Cumulative quantities must also remain safe integers. Reject blank, fractional, negative, non-finite, or unsafe-integer fixture values without changing game state. Large but safe values must not produce `NaN`, infinity, or wrapped totals.
 ## Outputs
-- **Life bar:** Green at 60-100 HP, yellow at 30-59 HP, red below 30 HP. It animates smoothly when HP changes. The pulse speeds up as HP drops: no pulse above 60 HP, 1.0-second pulse in yellow, and 0.5-second pulse in red.
-- **Truck patience bar:** Each truck's bar shrinks as time runs out and changes green to yellow to red.
+- **Life bar:** Green at 60-100 HP, yellow at 30-59 HP, red below 30 HP. It animates smoothly when HP changes. The pulse speeds up as HP drops: no pulse at 60 HP or above, 1.0-second pulse at 30-59 HP, and 0.5-second pulse below 30 HP. HP is always clamped to 0-100.
+- **Truck patience bar:** Each truck's bar shrinks as time runs out. Color is based on the percentage of that truck's starting patience remaining: green above 60%, yellow above 30% through 60%, and red at or below 30%.
 - **Correct order:** Truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
 - **Wrong order or timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and (on timeout) the truck drives off angry.
 - **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket (material, target, unit).
@@ -219,9 +219,9 @@ V13
 
 High-score persistence and bad storage
 
-Finish runs below and above a seeded high score; reload the page. Repeat with localStorage disabled, malformed text, a negative number, a decimal, and a nonnumeric value.
+Finish runs below, equal to, and above a seeded high score; reload the page. Repeat with localStorage disabled, an empty string, whitespace, malformed text, a negative number, a decimal, a nonnumeric value, a large safe-integer score, and an integer above the safe-integer limit.
 
-Only a new higher final score replaces the stored value; it is a nonnegative integer string under constr-crush-high-score and appears on the title and game-over screens. Invalid/unavailable storage behaves as 0 and uses the in-memory fallback for the page session without crashing.
+Only a new higher final score replaces the stored value; an equal or lower score leaves it unchanged. It is a nonnegative safe-integer string under constr-crush-high-score and appears on the title and game-over screens. Empty, whitespace, malformed, negative, decimal, nonnumeric, and above-safe-integer values are invalid: treat them as 0 and use the in-memory fallback for the page session without crashing. A large valid safe integer remains exact and does not become scientific notation or a rounded value.
 
 Interaction, accessibility, and layout
 
@@ -329,6 +329,30 @@ Rapidly tap/click/keypress Ship, Clear, bundle add, and truck selection for 60 s
 
 No bundle duplicates, negative HP, extra shipments, spawn overflow, or timer drift occurs. Clearing and selecting remain tied to the intended truck, and all three slots stay the only waiting-truck limit.
 
+V26
+
+Life-bar threshold and HP-clamp boundaries
+
+Use a fixture to set HP to 100, 61, 60, 59, 30, 29, 1, and 0. Apply damage that would reduce HP below 0 and healing or a test adjustment that would raise it above 100.
+
+The bar is green at 60-100 HP, yellow at 30-59 HP, and red at 0-29 HP. Pulsing is off at 60 HP and above, 1.0 second at 30-59 HP, and 0.5 second below 30 HP. HP clamps at 0-100 and never wraps or becomes negative.
+
+V27
+
+Patience-bar color boundaries
+
+With a controlled starting patience duration, inspect the bar at 100%, 61%, 60%, 31%, 30%, 1%, and 0% remaining. Repeat for both pace modes and after pause/resume.
+
+Color is green above 60%, yellow above 30% through 60%, and red at or below 30%. The bar decreases monotonically to 0%; it does not become negative or jump on resume.
+
+V28
+
+Blank, zero, negative, and huge numeric fixtures
+
+Attempt test fixtures with a blank value, zero target, zero bundles, negative bundle count, negative load, negative patience, and non-finite values. Then test a large safe-integer bundle count and score, plus values at and above the JavaScript safe-integer limit.
+
+Blank, fractional, negative, non-finite, zero-target, and unsafe-integer fixtures or unsafe cumulative totals are rejected without changing game state; a zero bundle count is allowed and represents an empty load. Large finite safe-integer values remain exact, do not produce NaN or infinity, and all damage still clamps HP to 0. Large wrong-material counts produce finite damage values and do not bypass the game-over transition.
+
 Release evidence
 
 For each case, record pass/fail, browser/device and viewport, pace, relevant setup values, observed result, and a screenshot or short screen recording for visual or interaction checks. Log any mismatch with the case ID and steps to reproduce. Do not mark the build validated until all required cases pass and failures are corrected or documented as intentional specification changes. Manual playtests should also review pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior as described in Design review.
@@ -340,7 +364,8 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Verify scoring, streak multipliers, wave advancement, accuracy, worst-mistake, and high-score calculations at boundary values.
 - Verify both pace modes, title-only pace selection, local-storage fallback, and invalid saved-data handling.
 - Run desktop, tablet, mobile 360 px, keyboard-only, touch, and reduced-motion checks.
-- Verify the title layout, 44 px touch targets, truck bay sizing, 1-second maximum animation durations, and focus announcements.
+- Verify the title layout, 44 px touch targets, truck bay sizing, ordinary animations at or below 1 second, final lethal animation at or below 5 seconds, and focus announcements.
+- Verify life-bar color/pulse boundaries, patience-bar color boundaries, blank/zero/negative fixture handling, and large safe-integer calculations without overflow.
 
 ## Design review
 - The design prioritizes quick readable decisions: only three materials, fixed bundle sizes, three waiting trucks, and capped targets.
