@@ -370,6 +370,104 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - The title, HUD, truck queue, yard, and result feedback should remain visually distinct and uncluttered on a 360 px-wide screen.
 - Before release, review the pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior with manual playtests.
 
+## Build stages
+
+**Across every stage:** Keep game code in `index.html`. Before implementation begins, update [AGENTS.md](./AGENTS.md) and the workflow section of [spec.md](./spec.md) to replace the single-file prompt-log requirement with per-member files under `prompt-logs/`. Log each implementation prompt in its member's file, including the request, changes, and validation result. Pull before starting; validate, commit, and push each completed stage.
+
+### Stage 1 — Title screen and app shell
+
+**Goal:** Build the responsive single-page shell and title-screen experience.
+
+**Files or sections**
+- Add `index.html` with the title screen, three-step guide, pace selector, high-score display, and Start Shift control.
+- Add the initial gameplay, pause, and game-over containers and screen-navigation state.
+- Update the applicable `prompt-logs/` member file.
+
+**Manual validation**
+- Open the page directly and verify the title layout, guide, and both pace choices.
+- Check desktop and 360 px layouts for readable, unclipped controls.
+- Confirm Start enters the gameplay shell and pace cannot be changed there.
+
+### Stage 2 — Truck orders and loading
+
+**Goal:** Generate solvable orders and let players select and load trucks.
+
+**Files or sections**
+- Extend `index.html` with material definitions, order generation, truck cards, active selection, bundle chips, removal, and Clear Truck.
+- Add mouse **drag-and-drop**, including snap-back on invalid drops, plus touch tap-to-place and keyboard controls.
+- Provide two or three sample trucks, or a temporary test-spawn button, so multi-truck behavior can be tested before timed spawning exists. Remove the temporary mechanism in Stage 4.
+- Update the applicable prompt log.
+
+**Manual validation**
+- Check bundle sizes and units against the spec and rebuild generated targets from available bundles.
+- Drag bundles onto trucks; drop them outside a valid target and verify snap-back without a load change.
+- Use touch and keyboard to place and remove bundles.
+- Select different trucks and confirm each retains its own load; wrong materials remain visible but do not increase the matching total.
+
+### Stage 3 — Shipment rules and deterministic checks
+
+**Goal:** Evaluate shipments, apply damage, and track score and streaks.
+
+**Files or sections**
+- Extend `index.html` with exact-shipment scoring, damage, HP clamping, cooldown and load signatures, streaks, wave advancement, and event statistics.
+- Add `window.runSpecValidation()` to run deterministic calculation checks and print named pass/fail results. Use controlled inputs rather than waiting for random orders.
+- Update the applicable prompt log.
+
+**Manual validation — directly mapped to the spec**
+- **V1–V2:** Check bundle units, generated order counts, caps, and solvability.
+- **V3:** Add, remove, and clear matching and wrong-material bundles; verify the running total.
+- **V4:** Verify exact-shipment points, pre-shipment streak multiplier, and wave advancement.
+- **V5–V6:** Exercise quantity-error thresholds, wrong-material penalties, and combined damage.
+- **V7:** Verify cooldown, unchanged-signature blocking, changed-load retries, and recovery.
+- Run `window.runSpecValidation()` in the browser console and inspect its pass/fail output; also perform the interaction checks manually.
+
+### Stage 4 — Timed truck queue and run controls
+
+**Goal:** Make the yard operate as a timed run with spawning, patience, pause, and restart.
+
+**Files or sections**
+- Extend `index.html` with pace- and wave-based spawn and patience timers, timeouts, the three-truck limit, active-truck fallback, Pause/Resume, and Restart.
+- Remove any temporary Stage 2 test-spawn mechanism.
+- Reconcile the restart wording in `spec.md` and its V10 expectation: **restart clears the old bay and state, then immediately spawns the first truck**, consistent with the new-run rule.
+- Update the applicable prompt log.
+
+**Manual validation**
+- Start and restart runs in both pace modes; verify the first truck appears immediately with reset score, HP, wave, and timers.
+- Fill the bay, verify the three-truck limit and retry interval, and test active and non-active timeouts.
+- Pause with loaded trucks and verify timers, cooldown, and animations freeze and resume.
+- Check wave-dependent timer formulas and shipment/timeout/spawn races.
+
+### Stage 5 — Complete game experience
+
+**Goal:** Finish game-over behavior, persistence, accessibility, and cartoony feedback.
+
+**Files or sections**
+- Extend `index.html` with the game-over summary, Play Again, Back to Title, high-score persistence and storage fallback.
+- Add truck entry/exit motion, happy and angry contractor feedback, floating score/damage popups, and the color-shifting, pulsing life bar.
+- Add generated audio, mute, focus indicators, status announcements, reduced-motion behavior, and final responsive refinements.
+- Expand `window.runSpecValidation()` with deterministic checks for the remaining applicable cases. Visual, device, timing, storage-permission, and accessibility behavior still require manual checks.
+- Update the applicable prompt log.
+
+**Manual validation**
+- Reach game over by both shipment damage and timeout; verify final statistics and that no further events are counted during lethal feedback.
+- Test high scores across reloads, invalid saved values, and unavailable storage.
+- Check animations, mute, reduced motion, keyboard navigation, announcements, touch targets, and 360 px layout.
+- Run the expanded console checks and the applicable manual cases V8–V28, including boundary and rapid-input tests.
+
+### Stage 6 — Documentation and deployment
+
+**Goal:** Document the finished app and verify its published GitHub Pages build.
+
+**Files or sections**
+- Finalize `spec.md` so it matches the agreed and implemented behavior; document intentional changes.
+- Write [README.md](./README.md) with an overview, how to play, at least two screenshots, the GitHub Pages link, outside resources, and each team member's contribution report.
+- Add the screenshot files and update the applicable prompt log.
+
+**Manual validation**
+- Rerun **all V1–V28** against the finished build and record the spec's required evidence; do not mark the release validated while cases fail.
+- Review the README's screenshots, links, resources, and contribution reports with the team.
+- Open the live GitHub Pages URL and verify the deployed version loads and plays correctly, including persistence, responsive layout, and input controls. Investigate and fix any bugs found before declaring the release complete.
+
 ## Team workflow
 
 **Responsibilities (design phase)**

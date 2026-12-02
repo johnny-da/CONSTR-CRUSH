@@ -71,3 +71,9 @@
 - **Asked:** Commit the current specification changes with the message `Levi Spec` and push them to GitHub.
 - **Changed:** Preserved the pending team responsibilities/workflow update in `spec.md` and recorded this commit request.
 - **Worked:** Yes; documentation diff checks passed before commit and push.
+
+## 2026-12-02
+- **Entered by:** Johnny Anderson
+- **Asked:** Add a Build stages section to `spec.md` containing the six previously proposed stages.
+- **Changed:** Added the six-stage plan to `spec.md` and recorded this request. No game code changed.
+- **Worked:** Yes; verified the six stages and documentation diff.
