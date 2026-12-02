@@ -102,8 +102,6 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 - Truck-bed physics or weight limits
 - More than three materials, or user-uploaded materials or audio
 - Realistic pricing, estimating, or code-compliance accuracy; this is entertainment, not training
-## Team workflow
-All implementation changes begin from this specification. The implementation owner changes only `index.html` for game code and updates the specification or documentation when behavior intentionally changes. After each implementation or documentation request, the prompt owner adds a dated entry to `prompts.md` containing their Git username, request, changes, and validation result. Documentation is committed and pushed after successful validation.
 
 ## Validation plan
 
@@ -371,3 +369,18 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - The design prioritizes quick readable decisions: only three materials, fixed bundle sizes, three waiting trucks, and capped targets.
 - The title, HUD, truck queue, yard, and result feedback should remain visually distinct and uncluttered on a 360 px-wide screen.
 - Before release, review the pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior with manual playtests.
+
+## Team workflow
+
+**Responsibilities (design phase)**
+- Johnny: Purpose, Users, Platform and structure
+- Jake: Screens and visual design, Inputs, Calculations (game mechanics), Outputs, Out of scope
+- Levi: Design review, Validation plan, Team workflow
+
+**How we work**
+- Before each session, we agree on who is working on what and tell each other when we start and finish.
+- Everyone pulls before starting and pushes after each change, committing from their own GitHub account.
+- If two people need the same file (such as spec.md), we take turns.
+- If a merge conflict happens, we ask the agent to explain both versions and recommend a fix, then check with the other person before approving it.
+
+All implementation changes begin from this specification. The implementation owner changes only `index.html` for game code and updates the specification or documentation when behavior intentionally changes. After each implementation or documentation request, the prompt owner adds a dated entry to `prompts.md` containing their Git username, request, changes, and validation result. Documentation is committed and pushed after successful validation.
