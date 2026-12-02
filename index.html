@@ -178,9 +178,135 @@
     }
     .button:hover { background: #98211d; }
     .button:active { transform: translateY(2px); box-shadow: 0 2px 0 #77231c; }
-    .game-shell { min-height: 320px; text-align: center; }
-    .game-shell h2 { margin: 18px 0 12px; font-size: 1.8rem; }
-    .game-shell p { line-height: 1.55; }
+    .game-shell { min-height: 320px; }
+    .game-shell > h2 { margin: 8px 0; text-align: center; font-size: 1.8rem; }
+    .game-shell > p { line-height: 1.55; text-align: center; }
+    .game-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .stage-label { margin: 0; font-weight: 900; }
+    .yard-status {
+      min-height: 1.5em;
+      margin: 0;
+      color: #4a3a2b;
+      font-size: .9rem;
+      text-align: right;
+    }
+    .bay-heading, .yard-heading {
+      margin: 22px 0 12px;
+      font-size: 1.1rem;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+    }
+    .truck-bay {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+    }
+    .truck-card {
+      min-width: 0;
+      padding: 12px;
+      border: 3px solid #806342;
+      border-radius: 12px;
+      background: #f7e4bf;
+      box-shadow: 0 4px 0 #84633e;
+    }
+    .truck-card.is-active {
+      border-color: #174b6d;
+      box-shadow: 0 0 0 3px #8fc7df, 0 4px 0 #174b6d;
+    }
+    .truck-select {
+      width: 100%;
+      min-height: 46px;
+      padding: 8px;
+      border: 0;
+      border-radius: 6px;
+      color: #38291e;
+      background: #edbd61;
+      font-weight: 900;
+      text-align: left;
+    }
+    .truck-card.is-active .truck-select { background: #d7ecf2; }
+    .order-ticket {
+      min-height: 82px;
+      padding: 10px 8px;
+      margin: 10px 0;
+      border: 2px dashed #9b7a4e;
+      border-radius: 8px;
+      background: #fffdf6;
+      text-align: center;
+    }
+    .order-ticket p { margin: 0; }
+    .order-material { font-weight: 900; }
+    .order-target { margin-top: 5px !important; font-size: 1.2rem; font-weight: 900; }
+    .load-summary { margin: 8px 0; font-size: .85rem; font-weight: 700; }
+    .truck-bed {
+      min-height: 112px;
+      padding: 8px;
+      border: 2px solid #615348;
+      border-radius: 8px;
+      background:
+        repeating-linear-gradient(0deg, #c8b7a2 0 13px, #b5a28b 13px 16px);
+    }
+    .truck-bed:focus-within { outline: 2px dashed #174b6d; outline-offset: 2px; }
+    .drop-hint { margin: 0; color: #554738; font-size: .78rem; text-align: center; }
+    .loaded-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .bundle-chip {
+      min-width: 46px;
+      min-height: 46px;
+      padding: 5px 8px;
+      border: 2px solid #514031;
+      border-radius: 8px;
+      color: #2e261f;
+      background: #fff9e9;
+      font-size: .76rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .bundle-chip.lumber, .yard-bundle.lumber { border-color: #875322; background-color: #f4c671; }
+    .bundle-chip.concrete, .yard-bundle.concrete { border-color: #5b6270; background-color: #d8dde3; }
+    .bundle-chip.rebar, .yard-bundle.rebar { border-color: #315e68; background-color: #a9d2d3; }
+    .wrong-count { min-height: 1.2em; margin: 6px 0 0; color: #8d2921; font-size: .78rem; font-weight: 700; }
+    .yard { padding-top: 2px; }
+    .material-stacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .material-stack {
+      min-width: 0;
+      padding: 10px;
+      border: 2px solid #d6bd93;
+      border-radius: 10px;
+      background: #fffdf6;
+    }
+    .material-stack h4 { margin: 0 0 8px; font-size: .9rem; }
+    .bundle-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .yard-bundle {
+      min-width: 0;
+      min-height: 46px;
+      padding: 6px;
+      border: 2px solid;
+      border-radius: 7px;
+      color: #38291e;
+      font-weight: 900;
+      cursor: grab;
+      touch-action: manipulation;
+    }
+    .yard-bundle:active { cursor: grabbing; }
+    .yard-bundle.is-selected { outline: 3px solid #174b6d; outline-offset: 2px; }
+    .snap-back { animation: snap-back .24s ease-out; }
+    @keyframes snap-back {
+      25% { transform: translateX(-4px); }
+      60% { transform: translateX(3px); }
+      100% { transform: translateX(0); }
+    }
+    .loading-controls { display: flex; justify-content: center; margin: 16px 0; }
+    .button.secondary { border-color: #534436; background: #70573d; box-shadow: 0 4px 0 #493923; }
+    .button.secondary:hover { background: #5f4933; }
+    .loading-note { margin: 12px 0 0; font-size: .82rem; text-align: center; }
+    .notice { text-align: center; }
     .notice {
       max-width: 560px;
       padding: 18px;
@@ -205,6 +331,15 @@
       .step h3 { align-self: end; }
       .pace-option { flex: 1 1 125px; }
       .pace-option span { min-width: 0; }
+      .game-toolbar { align-items: flex-start; flex-direction: column; }
+      .yard-status { text-align: left; }
+      .truck-bay { grid-template-columns: 1fr; }
+      .truck-card { padding: 14px; }
+      .material-stacks { grid-template-columns: 1fr; }
+      .bundle-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
     }
   </style>
 </head>
@@ -261,11 +396,22 @@
 
     <section class="screen game-shell" id="gameplay-screen" aria-labelledby="gameplay-title" hidden>
       <p class="eyebrow">Material yard</p>
-      <h2 id="gameplay-title" tabindex="-1">Shift ready</h2>
+      <h2 id="gameplay-title" tabindex="-1">Load the trucks</h2>
       <p>Selected pace: <strong id="active-pace"></strong></p>
-      <div class="notice">
-        <p>The loading bay and orders are not available yet. They're coming in a later build stage.</p>
+      <div class="game-toolbar">
+        <p class="stage-label">Stage 2 · Wave 1</p>
+        <p class="yard-status" id="yard-status" role="status" aria-live="polite"></p>
       </div>
+      <h3 class="bay-heading" id="bay-heading">Waiting trucks</h3>
+      <div class="truck-bay" id="truck-bay" aria-labelledby="bay-heading"></div>
+      <section class="yard" aria-labelledby="yard-heading">
+        <h3 class="yard-heading" id="yard-heading">Material bundles</h3>
+        <div class="material-stacks" id="material-stacks"></div>
+      </section>
+      <div class="loading-controls">
+        <button class="button secondary" id="clear-truck-button" type="button" data-focus-key="clear-truck">Clear Truck</button>
+      </div>
+      <p class="loading-note">Choose a truck, then drag or tap a bundle to load it. Keyboard: focus a bundle and press Enter or Space to load it into the active truck.</p>
       <button class="button" id="return-button" type="button">Return to title</button>
     </section>
 
@@ -280,10 +426,30 @@
       pause: document.getElementById("pause-screen"),
       gameOver: document.getElementById("game-over-screen")
     };
-    const state = { screen: "title", activePace: null };
+    const materialDefinitions = [
+      { id: "lumber", name: "2x4 Lumber", unit: "ft", bundles: [10, 8, 4, 2, 1], cap: [30, 60, 60, 60] },
+      { id: "concrete", name: "Concrete", unit: "bags", bundles: [50, 20, 10, 5, 1], cap: [150, 300, 300, 300] },
+      { id: "rebar", name: "Steel Rebar", unit: "ft", bundles: [20, 10, 5, 2, 1], cap: [40, 80, 120, 120] }
+    ];
+    const state = {
+      screen: "title",
+      activePace: null,
+      wave: 1,
+      trucks: [],
+      activeTruckId: null,
+      selectedBundleId: null,
+      nextTruckId: 1,
+      nextBundleId: 1,
+      dragSource: null,
+      acceptedDrop: false,
+      suppressBundleClick: false
+    };
     const activePace = document.getElementById("active-pace");
     const startButton = document.getElementById("start-button");
     const gameplayTitle = document.getElementById("gameplay-title");
+    const truckBay = document.getElementById("truck-bay");
+    const materialStacks = document.getElementById("material-stacks");
+    const yardStatus = document.getElementById("yard-status");
 
     function showScreen(name) {
       state.screen = name;
@@ -292,16 +458,272 @@
       }
     }
 
+    function targetCap(material, wave) {
+      const capIndex = wave <= 3 ? 0 : wave <= 6 ? 1 : wave <= 9 ? 2 : 3;
+      return material.cap[capIndex];
+    }
+
+    function createOrder(orderedMaterial) {
+      const material = orderedMaterial ?? materialDefinitions[Math.floor(Math.random() * materialDefinitions.length)];
+      const bundleCount = Math.min(2 + Math.floor((state.wave - 1) / 2), 6);
+      let selected;
+      let target;
+      do {
+        selected = Array.from({ length: bundleCount }, () =>
+          material.bundles[Math.floor(Math.random() * material.bundles.length)]
+        );
+        target = selected.reduce((sum, size) => sum + size, 0);
+      } while (target > targetCap(material, state.wave));
+      return { materialId: material.id, target };
+    }
+
+    function announce(message) {
+      yardStatus.textContent = message;
+    }
+
+    function formatQuantity(quantity, unit) {
+      return `${quantity} ${unit === "bags" && quantity === 1 ? "bag" : unit}`;
+    }
+
+    function activeTruck() {
+      return state.trucks.find((truck) => truck.id === state.activeTruckId) ?? null;
+    }
+
+    function loadTotals(truck) {
+      const matching = truck.bundles
+        .filter((bundle) => bundle.materialId === truck.order.materialId)
+        .reduce((sum, bundle) => sum + bundle.size, 0);
+      const wrongCount = truck.bundles.filter((bundle) => bundle.materialId !== truck.order.materialId).length;
+      return { matching, wrongCount };
+    }
+
+    function focusKey(key) {
+      if (!key) return;
+      const element = document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
+      if (element) element.focus();
+    }
+
+    function renderTrucks() {
+      truckBay.replaceChildren();
+      for (const [index, truck] of state.trucks.entries()) {
+        const material = materialDefinitions.find((item) => item.id === truck.order.materialId);
+        const totals = loadTotals(truck);
+        const card = document.createElement("article");
+        card.className = `truck-card${truck.id === state.activeTruckId ? " is-active" : ""}`;
+        card.dataset.truckId = truck.id;
+        card.setAttribute("aria-label", `Truck ${index + 1} of 3, order for ${material.name}`);
+
+        const select = document.createElement("button");
+        select.type = "button";
+        select.className = "truck-select";
+        select.dataset.focusKey = `truck-${truck.id}`;
+        select.setAttribute("aria-pressed", String(truck.id === state.activeTruckId));
+        select.textContent = `Truck ${index + 1} of 3${truck.id === state.activeTruckId ? " · Active" : " · Select"}`;
+
+        const ticket = document.createElement("div");
+        ticket.className = "order-ticket";
+        const orderLabel = document.createElement("p");
+        orderLabel.textContent = "Order";
+        const materialLabel = document.createElement("p");
+        materialLabel.className = "order-material";
+        materialLabel.textContent = material.name;
+        const targetLabel = document.createElement("p");
+        targetLabel.className = "order-target";
+        targetLabel.textContent = formatQuantity(truck.order.target, material.unit);
+        ticket.append(orderLabel, materialLabel, targetLabel);
+
+        const summary = document.createElement("p");
+        summary.className = "load-summary";
+        summary.textContent = `Loaded: ${formatQuantity(totals.matching, material.unit)} of ${formatQuantity(truck.order.target, material.unit)}`;
+
+        const bed = document.createElement("div");
+        bed.className = "truck-bed";
+        bed.dataset.dropTruckId = truck.id;
+        bed.setAttribute("role", "group");
+        bed.setAttribute("aria-label", `Truck ${index + 1} load; drop bundles here`);
+        const chips = document.createElement("div");
+        chips.className = "loaded-chips";
+        for (const bundle of truck.bundles) {
+          const bundleMaterial = materialDefinitions.find((item) => item.id === bundle.materialId);
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = `bundle-chip ${bundle.materialId}`;
+          chip.dataset.focusKey = `loaded-${bundle.id}`;
+          chip.textContent = formatQuantity(bundle.size, bundleMaterial.unit);
+          chip.setAttribute("aria-label", `Remove ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}`);
+          chip.addEventListener("click", (event) => {
+            event.stopPropagation();
+            truck.bundles = truck.bundles.filter((item) => item.id !== bundle.id);
+            renderGame(`truck-${truck.id}`);
+            announce(`Removed ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}.`);
+          });
+          chips.append(chip);
+        }
+        const hint = document.createElement("p");
+        hint.className = "drop-hint";
+        hint.textContent = truck.bundles.length ? "Loaded bundles · activate a chip to remove" : "Drop bundles here";
+        const wrong = document.createElement("p");
+        wrong.className = "wrong-count";
+        wrong.textContent = totals.wrongCount ? `Wrong-material bundles: ${totals.wrongCount}` : "No wrong-material bundles";
+        bed.append(chips, hint, wrong);
+        card.append(select, ticket, summary, bed);
+        card.addEventListener("click", () => {
+          if (state.selectedBundleId) {
+            const definition = findBundleDefinition(state.selectedBundleId);
+            if (definition) {
+              state.activeTruckId = truck.id;
+              addBundle(truck, definition, `Loaded ${definition.size} ${definition.material.unit} ${definition.material.name} into truck ${index + 1}.`);
+              return;
+            }
+          }
+          state.activeTruckId = truck.id;
+          renderGame(`truck-${truck.id}`);
+          announce(`Truck ${index + 1} of 3 is active.`);
+        });
+        card.addEventListener("dragover", (event) => event.preventDefault());
+        card.addEventListener("drop", (event) => handleDrop(event, truck));
+        truckBay.append(card);
+      }
+    }
+
+    function renderMaterials() {
+      materialStacks.replaceChildren();
+      for (const material of materialDefinitions) {
+        const stack = document.createElement("section");
+        stack.className = "material-stack";
+        const heading = document.createElement("h4");
+        heading.textContent = `${material.name} (${material.unit})`;
+        const options = document.createElement("div");
+        options.className = "bundle-options";
+        for (const size of material.bundles) {
+          const bundleId = `${material.id}-${size}`;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = `yard-bundle ${material.id}${state.selectedBundleId === bundleId ? " is-selected" : ""}`;
+          button.draggable = true;
+          button.dataset.bundleDefinition = bundleId;
+          button.dataset.focusKey = `yard-${bundleId}`;
+          button.textContent = formatQuantity(size, material.unit);
+          button.setAttribute("aria-label", `Add ${formatQuantity(size, material.unit)} ${material.name} bundle to the active truck`);
+          button.addEventListener("click", (event) => {
+            if (state.suppressBundleClick) {
+              event.preventDefault();
+              return;
+            }
+            if (event.detail === 0) {
+              const truck = activeTruck();
+              if (!truck) {
+                announce("Select a truck before loading a bundle.");
+                return;
+              }
+              addBundle(truck, { id: bundleId, material, size }, `Loaded ${formatQuantity(size, material.unit)} ${material.name} into the active truck.`);
+              return;
+            }
+            state.selectedBundleId = bundleId;
+            renderGame(`yard-${bundleId}`);
+            announce(`Selected ${formatQuantity(size, material.unit)} ${material.name}. Choose a truck to place it.`);
+          });
+          button.addEventListener("dragstart", (event) => {
+            state.dragSource = button;
+            state.acceptedDrop = false;
+            event.dataTransfer.setData("text/plain", bundleId);
+            event.dataTransfer.effectAllowed = "copy";
+          });
+          button.addEventListener("dragend", () => {
+            if (!state.acceptedDrop) {
+              button.classList.remove("snap-back");
+              void button.offsetWidth;
+              button.classList.add("snap-back");
+              announce("Invalid drop. Bundle returned to the yard; no load changed.");
+            }
+            state.dragSource = null;
+            state.suppressBundleClick = true;
+            window.setTimeout(() => { state.suppressBundleClick = false; }, 100);
+          });
+          options.append(button);
+        }
+        stack.append(heading, options);
+        materialStacks.append(stack);
+      }
+    }
+
+    function renderGame(focusAfter) {
+      renderTrucks();
+      renderMaterials();
+      focusKey(focusAfter);
+    }
+
+    function findBundleDefinition(bundleId) {
+      for (const material of materialDefinitions) {
+        const size = material.bundles.find((value) => `${material.id}-${value}` === bundleId);
+        if (size !== undefined) return { id: bundleId, material, size };
+      }
+      return null;
+    }
+
+    function addBundle(truck, definition, message) {
+      if (!Number.isSafeInteger(definition.size) || definition.size <= 0) {
+        announce("Bundle could not be loaded because its quantity is invalid.");
+        return;
+      }
+      truck.bundles.push({ id: `bundle-${state.nextBundleId++}`, materialId: definition.material.id, size: definition.size });
+      state.selectedBundleId = null;
+      renderGame(`truck-${truck.id}`);
+      announce(message);
+    }
+
+    function handleDrop(event, truck) {
+      event.preventDefault();
+      event.stopPropagation();
+      const bundleId = event.dataTransfer.getData("text/plain");
+      const definition = findBundleDefinition(bundleId);
+      if (!definition) {
+        announce("Invalid drop. Bundle returned to the yard; no load changed.");
+        return;
+      }
+      state.activeTruckId = truck.id;
+      state.acceptedDrop = true;
+      addBundle(truck, definition, `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into truck ${state.trucks.indexOf(truck) + 1}.`);
+    }
+
+    document.getElementById("clear-truck-button").addEventListener("click", () => {
+      const truck = activeTruck();
+      if (!truck) {
+        announce("Select a truck before clearing a load.");
+        return;
+      }
+      const removed = truck.bundles.length;
+      truck.bundles = [];
+      state.selectedBundleId = null;
+      renderGame("clear-truck");
+      announce(`Cleared ${removed} ${removed === 1 ? "bundle" : "bundles"} from the active truck.`);
+    });
+
     startButton.addEventListener("click", () => {
       const selectedPace = document.querySelector('input[name="pace"]:checked');
       state.activePace = selectedPace.value;
       activePace.textContent = state.activePace;
+      state.wave = 1;
+      state.nextTruckId = 1;
+      state.nextBundleId = 1;
+      state.trucks = Array.from({ length: 3 }, (_, index) => ({
+        id: `truck-${state.nextTruckId++}`,
+        order: createOrder(materialDefinitions[index]),
+        bundles: []
+      }));
+      state.activeTruckId = state.trucks[0].id;
+      state.selectedBundleId = null;
+      renderGame();
+      announce("Three sample trucks are ready. Select any truck to load its order.");
       showScreen("gameplay");
       gameplayTitle.focus();
     });
 
     document.getElementById("return-button").addEventListener("click", () => {
       state.activePace = null;
+      state.trucks = [];
+      state.activeTruckId = null;
+      state.selectedBundleId = null;
       showScreen("title");
       startButton.focus();
     });
