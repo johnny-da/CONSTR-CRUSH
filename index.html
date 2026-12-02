@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#e9b55b">
+  <title>Construction Crush</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Verdana, Geneva, sans-serif;
+      color: #38291e;
+      background: #e9b55b;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px;
+      background:
+        linear-gradient(0deg, #c38346 0 12%, transparent 12%),
+        repeating-linear-gradient(90deg, transparent 0 78px, #a47242 78px 84px, transparent 84px 118px),
+        linear-gradient(#b8dce2 0 45%, #e8c68a 45% 88%, #c38346 88%);
+    }
+
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible + span {
+      outline: 3px solid #174b6d;
+      outline-offset: 4px;
+    }
+
+    .app {
+      width: min(100%, 850px);
+      margin: 0 auto;
+      border: 4px solid #483225;
+      border-radius: 20px;
+      background: #fff7e6;
+      box-shadow: 0 9px 0 #80512e, 0 16px 30px #49311d55;
+      overflow: hidden;
+    }
+
+    .safety-stripe {
+      height: 15px;
+      background: repeating-linear-gradient(120deg, #edb435 0 25px, #3f322a 25px 50px);
+      border-bottom: 3px solid #483225;
+    }
+
+    .screen { padding: clamp(22px, 5vw, 46px); }
+    .masthead { text-align: center; }
+    .eyebrow {
+      display: inline-block;
+      margin: 0 0 8px;
+      color: #6b4c32;
+      font-size: .73rem;
+      font-weight: 900;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1, .subtitle {
+      color: #b32925;
+      font-family: Impact, "Arial Black", sans-serif;
+      font-weight: 900;
+      text-transform: uppercase;
+    }
+    h1 {
+      margin-bottom: 0;
+      font-size: clamp(2.6rem, 9vw, 5.3rem);
+      line-height: .96;
+      letter-spacing: .025em;
+      text-shadow: 2px 3px 0 #f1c276;
+    }
+    .subtitle {
+      margin: 10px 0 0;
+      font-size: clamp(1.05rem, 3vw, 1.45rem);
+      letter-spacing: .08em;
+    }
+    .intro { margin: 14px auto 0; max-width: 530px; line-height: 1.5; }
+
+    .section-heading {
+      margin: 30px 0 14px;
+      color: #3d3026;
+      font-size: 1rem;
+      font-weight: 900;
+      letter-spacing: .08em;
+      text-align: center;
+      text-transform: uppercase;
+    }
+    .steps {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 0;
+      margin: 0;
+      list-style: none;
+    }
+    .step {
+      min-width: 0;
+      padding: 16px 12px;
+      border: 2px solid #d6bd93;
+      border-radius: 12px;
+      background: #fffdf6;
+      text-align: center;
+    }
+    .step-badge {
+      display: inline-grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      margin-bottom: 9px;
+      border: 2px solid #8a531e;
+      border-radius: 50%;
+      background: #f5bf51;
+      font-weight: 900;
+    }
+    .step h3 { margin-bottom: 6px; font-size: .95rem; }
+    .step p { margin-bottom: 0; font-size: .82rem; line-height: 1.45; }
+
+    .pace {
+      padding: 0;
+      margin: 0;
+      border: 0;
+      text-align: center;
+    }
+    .pace legend { width: 100%; }
+    .pace-options {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pace-option { position: relative; }
+    .pace-option input {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+    }
+    .pace-option span {
+      display: flex;
+      min-width: 145px;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      padding: 10px 20px;
+      border: 2px solid #8d755e;
+      border-radius: 8px;
+      background: #fffdf6;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pace-option input:checked + span {
+      border-color: #a72520;
+      color: #fff;
+      background: #b32925;
+      box-shadow: 0 3px 0 #791d19;
+    }
+    .pace-help { margin: 12px 0 0; font-size: .85rem; line-height: 1.4; }
+
+    .start-area { margin-top: 24px; text-align: center; }
+    .high-score { margin-bottom: 14px; font-size: .9rem; font-weight: 700; }
+    .button {
+      min-height: 48px;
+      padding: 12px 28px;
+      border: 2px solid #77231c;
+      border-radius: 8px;
+      color: #fff;
+      background: #b32925;
+      box-shadow: 0 4px 0 #77231c;
+      font-weight: 900;
+      letter-spacing: .04em;
+    }
+    .button:hover { background: #98211d; }
+    .button:active { transform: translateY(2px); box-shadow: 0 2px 0 #77231c; }
+    .game-shell { min-height: 320px; text-align: center; }
+    .game-shell h2 { margin: 18px 0 12px; font-size: 1.8rem; }
+    .game-shell p { line-height: 1.55; }
+    .notice {
+      max-width: 560px;
+      padding: 18px;
+      margin: 24px auto;
+      border: 2px dashed #ba9a6a;
+      border-radius: 12px;
+      background: #fffdf6;
+    }
+    .notice p { margin-bottom: 0; }
+
+    @media (max-width: 600px) {
+      body { padding: 16px 12px; }
+      .screen { padding: 24px 18px; }
+      .steps { grid-template-columns: 1fr; }
+      .step {
+        display: grid;
+        grid-template-columns: 42px 1fr;
+        column-gap: 12px;
+        text-align: left;
+      }
+      .step-badge { grid-row: span 2; margin: 0; }
+      .step h3 { align-self: end; }
+      .pace-option { flex: 1 1 125px; }
+      .pace-option span { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="safety-stripe" aria-hidden="true"></div>
+    <section class="screen" id="title-screen" aria-labelledby="game-title">
+      <header class="masthead">
+        <p class="eyebrow">Welcome to the material yard</p>
+        <h1 id="game-title">Construction Crush</h1>
+        <p class="subtitle">The contractor rush</p>
+        <p class="intro">Keep the trucks moving and get the right materials out the gate.</p>
+      </header>
+
+      <h2 class="section-heading">How to play</h2>
+      <ol class="steps">
+        <li class="step">
+          <span class="step-badge" aria-hidden="true">1</span>
+          <h3>Read the order</h3>
+          <p>Check what each contractor needs and how much to load.</p>
+        </li>
+        <li class="step">
+          <span class="step-badge" aria-hidden="true">2</span>
+          <h3>Load the truck</h3>
+          <p>Choose material bundles that add up to the exact order.</p>
+        </li>
+        <li class="step">
+          <span class="step-badge" aria-hidden="true">3</span>
+          <h3>Ship on time</h3>
+          <p>Send the order before the contractor runs out of patience.</p>
+        </li>
+      </ol>
+
+      <fieldset class="pace">
+        <legend class="section-heading">Choose your pace</legend>
+        <div class="pace-options">
+          <label class="pace-option">
+            <input type="radio" name="pace" value="Relaxed">
+            <span>Relaxed</span>
+          </label>
+          <label class="pace-option">
+            <input type="radio" name="pace" value="Standard" checked>
+            <span>Standard</span>
+          </label>
+        </div>
+        <p class="pace-help">Relaxed gives you more time. Standard brings a faster rush.</p>
+      </fieldset>
+
+      <div class="start-area">
+        <p class="high-score">High score: Not tracked yet</p>
+        <button class="button" id="start-button" type="button">Start Shift</button>
+      </div>
+    </section>
+
+    <section class="screen game-shell" id="gameplay-screen" aria-labelledby="gameplay-title" hidden>
+      <p class="eyebrow">Material yard</p>
+      <h2 id="gameplay-title" tabindex="-1">Shift ready</h2>
+      <p>Selected pace: <strong id="active-pace"></strong></p>
+      <div class="notice">
+        <p>The loading bay and orders are not available yet. They're coming in a later build stage.</p>
+      </div>
+      <button class="button" id="return-button" type="button">Return to title</button>
+    </section>
+
+    <section class="screen" id="pause-screen" aria-label="Pause" hidden></section>
+    <section class="screen" id="game-over-screen" aria-label="Game over" hidden></section>
+  </main>
+
+  <script>
+    const screens = {
+      title: document.getElementById("title-screen"),
+      gameplay: document.getElementById("gameplay-screen"),
+      pause: document.getElementById("pause-screen"),
+      gameOver: document.getElementById("game-over-screen")
+    };
+    const state = { screen: "title", activePace: null };
+    const activePace = document.getElementById("active-pace");
+    const startButton = document.getElementById("start-button");
+    const gameplayTitle = document.getElementById("gameplay-title");
+
+    function showScreen(name) {
+      state.screen = name;
+      for (const [screenName, element] of Object.entries(screens)) {
+        element.hidden = screenName !== name;
+      }
+    }
+
+    startButton.addEventListener("click", () => {
+      const selectedPace = document.querySelector('input[name="pace"]:checked');
+      state.activePace = selectedPace.value;
+      activePace.textContent = state.activePace;
+      showScreen("gameplay");
+      gameplayTitle.focus();
+    });
+
+    document.getElementById("return-button").addEventListener("click", () => {
+      state.activePace = null;
+      showScreen("title");
+      startButton.focus();
+    });
+  </script>
+</body>
+</html>
