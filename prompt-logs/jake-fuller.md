@@ -89,3 +89,13 @@
 - **Summary:** Confirmed the Stage 5 implementation was already committed and pushed as `e77b5b3`; no source changes were pending. Recorded this commit/push request in the per-member prompt log.
 - **Files changed:** `prompt-logs/jake-fuller.md`.
 - **Worked:** The requested Stage 5 code was already on `origin/main`; this request only adds its prompt-log entry. The pre-existing untracked `.DS_Store` remains untouched.
+
+## 2026-12-03 12:19:18 -06:00
+- **Entered by:** Jake Fuller
+- **Verbatim prompt:**
+  ```
+  Add a short validation results note to spec.md listing which cases failed during the build and how they were fixed. Don't change anything else.
+  ```
+- **Summary:** Added a short build-validation note to `spec.md` documenting the confirmed V28 negative-patience failure and its fix. No application code was changed.
+- **Files changed:** `spec.md`; `prompt-logs/jake-fuller.md`.
+- **Worked:** Yes. The recorded V28 fix rejects invalid patience before timer state can advance and has a regression check for unchanged state after rejection.

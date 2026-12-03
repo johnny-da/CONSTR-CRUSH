@@ -365,6 +365,9 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Verify the title layout, 44 px touch targets, truck bay sizing, ordinary animations at or below 1 second, final lethal animation at or below 5 seconds, and focus announcements.
 - Verify life-bar color/pulse boundaries, patience-bar color boundaries, blank/zero/negative fixture handling, and large safe-integer calculations without overflow.
 
+## Build validation results
+- **V28 — negative patience:** Initially failed because a negative patience fixture could advance timers and affect HP. Fixed by rejecting non-finite or negative truck patience before timer state advances, with a regression check confirming rejection leaves run state unchanged. The check passed afterward.
+
 ## Design review
 - The design prioritizes quick readable decisions: only three materials, fixed bundle sizes, three waiting trucks, and capped targets.
 - The title, HUD, truck queue, yard, and result feedback should remain visually distinct and uncluttered on a 360 px-wide screen.
