@@ -95,3 +95,9 @@
 - **Asked:** run the validation cases for the app we have built as of now
 - **Changed:** Ran the embedded validator and browser checks; recorded results in `prompt-logs/levi-basham.md`. No app code changed.
 - **Worked:** Partially. The 29 embedded checks passed; V19 failed on a same-timestamp Ship click after timeout, which damaged the newly active truck. Some physical-device and extended-duration cases remain unverified.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
+- **Asked:** be sure that when you commit things from my prompts that Levi is included in the message of what was done
+- **Changed:** Added a rule to `AGENTS.md` requiring commit subjects for work from Levi Basham's prompts to include `Levi` and describe the change.
+- **Worked:** Yes; the convention is documented for future commits.

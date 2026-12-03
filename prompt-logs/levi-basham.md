@@ -80,3 +80,13 @@
 - **Summary:** Ran the embedded validator and browser checks against the current app. Found a reproducible V19 patience-expiry race; no app code was changed.
 - **Files changed:** `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Partially. All 29 embedded checks passed and multiple browser cases passed, but V19 failed: a same-timestamp Ship click after timeout damages the newly active truck. Several physical-device and extended-duration cases remain unverified.
+
+## 2026-12-03 16:45:25 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  be sure that when you commit things from my prompts that Levi is included in the message of what was done
+  ```
+- **Summary:** Added a repository rule requiring commit subjects for work from Levi Basham's prompts to include `Levi` and describe the change.
+- **Files changed:** `AGENTS.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; the commit-message convention is documented for future work.
