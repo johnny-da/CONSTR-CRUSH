@@ -70,3 +70,13 @@
 - **Summary:** Requested that future prompts be recorded only in this member log, not the shared historical log.
 - **Files changed:** `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; the request is recorded in this member log.
+
+## 2026-12-03 16:38:01 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  run the validation cases for the app we have built as of now
+  ```
+- **Summary:** Ran the embedded validator and browser checks against the current app. Found a reproducible V19 patience-expiry race; no app code was changed.
+- **Files changed:** `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Partially. All 29 embedded checks passed and multiple browser cases passed, but V19 failed: a same-timestamp Ship click after timeout damages the newly active truck. Several physical-device and extended-duration cases remain unverified.

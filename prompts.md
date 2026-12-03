@@ -89,3 +89,9 @@
 - **Asked:** perfect, now stop recording my entries in prompt.md, just record it in levi-basham.md
 - **Changed:** Recorded the request in `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; the request is recorded in the member log.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
+- **Asked:** run the validation cases for the app we have built as of now
+- **Changed:** Ran the embedded validator and browser checks; recorded results in `prompt-logs/levi-basham.md`. No app code changed.
+- **Worked:** Partially. The 29 embedded checks passed; V19 failed on a same-timestamp Ship click after timeout, which damaged the newly active truck. Some physical-device and extended-duration cases remain unverified.
