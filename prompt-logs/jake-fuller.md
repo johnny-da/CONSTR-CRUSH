@@ -39,3 +39,13 @@
 - **Summary:** Prepared the Stage 3 implementation and its prompt-log record for commit and push.
 - **Files changed:** `index.html`; `prompt-logs/jake-fuller.md`.
 - **Worked:** `git diff --check` passed. The browser interaction checks and prior 16-check validator result are recorded above; the latest full validator run remains unconfirmed.
+
+## 2026-12-03 08:50:54.442 -06:00
+- **Entered by:** Jake Fuller
+- **Verbatim prompt:**
+  ```
+  Pull the latest changes from GitHub first and summarize what changed. Then implement Stage 4 only, as described in the Build stages section of spec.md. Follow spec.md and AGENTS.md. Don't start Stage 5 or 6. Keep the timer, spawn, and patience logic in clearly named functions so they can be tested.
+  ```
+- **Summary:** Pulled `origin/main` (already up to date), implemented Stage 4 timers, wave-based truck spawning, patience timeouts, three-truck queue limits and retries, active-truck fallback, Pause/Resume, and Restart. Added deterministic timer checks and updated the Stage 4 restart and per-member prompt-log guidance. No Stage 5 or 6 features were started.
+- **Files changed:** `AGENTS.md`; `index.html`; `spec.md`; `prompt-logs/jake-fuller.md`.
+- **Worked:** Yes. Embedded JavaScript parsed successfully; `window.runSpecValidation()` passed 22/22 checks, including active and non-active timeouts, in a simulated DOM runtime. UI simulation passed immediate start, pause/resume timer freezing, fractional-clock exact shipment, and restart checks. Integrated-browser attachment timed out, so visual/manual browser checks remain unverified. `git diff --check` passed.

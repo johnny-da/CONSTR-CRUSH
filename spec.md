@@ -195,7 +195,7 @@ Pause, resume, and restart
 
 Pause while trucks have partial loads, timers, feedback animations, and the 500 ms cooldown are active; wait; resume. Then restart during a run.
 
-During pause, patience, arrivals, departure and feedback animations, visual pulses, and the 500 ms cooldown freeze; loads and HP remain. Resume continues the remaining timers and animations. Restart returns to 0 score, 100 HP, Wave 1, empty bay, initial timers, and no remaining cooldown or animation, while preserving the saved high score.
+During pause, patience, arrivals, departure and feedback animations, visual pulses, and the 500 ms cooldown freeze; loads and HP remain. Resume continues the remaining timers and animations. Restart clears the old bay and run state, then immediately spawns the first truck with 0 score, 100 HP, Wave 1, initial timers, and no remaining cooldown or animation. Saved high scores remain unchanged.
 
 V11
 
@@ -372,6 +372,8 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 
 ## Build stages
 
+**Prompt-log policy:** Use separate per-member files under `prompt-logs/` for implementation prompts; do not combine prompts in one shared log. Keep `prompts.md` as a historical log.
+
 **Across every stage:** Keep game code in `index.html`. Before implementation begins, update [AGENTS.md](./AGENTS.md) and the workflow section of [spec.md](./spec.md) to replace the single-file prompt-log requirement with per-member files under `prompt-logs/`. Log each implementation prompt in its member's file, including the request, changes, and validation result. Pull before starting; validate, commit, and push each completed stage.
 
 ### Stage 1 — Title screen and app shell
@@ -476,6 +478,7 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Levi: Design review, Validation plan, Team workflow
 
 **How we work**
+- Keep implementation prompts in separate per-member files under `prompt-logs/`; `prompts.md` is historical only.
 - Before each session, we agree on who is working on what and tell each other when we start and finish.
 - Everyone pulls before starting and pushes after each change, committing from their own GitHub account.
 - If two people need the same file (such as spec.md), we take turns.

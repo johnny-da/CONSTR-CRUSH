@@ -1,5 +1,5 @@
 - Read spec.md before making any change.
-- After each request, add an entry to the member's file in `prompt-logs/`: who entered the prompt (use `git config user.name`), what they asked, what you changed, and whether it worked. Keep existing `prompts.md` as a historical log.
+- After each request, add an entry to that member's own file in `prompt-logs/`: who entered the prompt (use `git config user.name`), what they asked, what you changed, and whether it worked. Do not combine implementation prompts in one shared log; keep existing `prompts.md` as a historical log.
 - Pull before starting work, and push after every change that passes validation.
 - Use US customary units (ft, bags, lbs) and label every number shown to the user.
 - Keep all game code inside a single `index.html` file so it runs directly on GitHub Pages.
