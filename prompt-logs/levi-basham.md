@@ -60,3 +60,13 @@
 - **Summary:** Created this Levi-only prompt log with all ten historical entries attributed to Levi Basham in `prompts.md`, and recorded this request.
 - **Files changed:** `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; the historical entries and this request are recorded in the member log.
+
+## 2026-12-03 16:34:58 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  perfect, now stop recording my entries in prompt.md, just record it in levi-basham.md
+  ```
+- **Summary:** Requested that future prompts be recorded only in this member log, not the shared historical log.
+- **Files changed:** `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; the request is recorded in this member log.

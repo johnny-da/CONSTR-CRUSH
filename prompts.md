@@ -83,3 +83,9 @@
 - **Asked:** lets go ahead and make a prompt log for my prompts in specific under the prompt-logs called levi-basham.md like the other ones in there. only log my prompts in there and copy the prompts that are currently in prompts.md with my name on it into the levi-basham.md part until now.
 - **Changed:** Created `prompt-logs/levi-basham.md` with the ten historical prompts attributed to Levi Basham and this request.
 - **Worked:** Yes; the requested Levi-only prompt log was created and the request was recorded.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
+- **Asked:** perfect, now stop recording my entries in prompt.md, just record it in levi-basham.md
+- **Changed:** Recorded the request in `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; the request is recorded in the member log.
