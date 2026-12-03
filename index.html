@@ -29,12 +29,13 @@
 
     button, input { font: inherit; }
     button { cursor: pointer; }
-    button:focus-visible, input:focus-visible + span {
+    button:focus-visible, input:focus-visible + span, h2[tabindex="-1"]:focus-visible {
       outline: 3px solid #174b6d;
       outline-offset: 4px;
     }
 
     .app {
+      position: relative;
       width: min(100%, 850px);
       margin: 0 auto;
       border: 4px solid #483225;
@@ -203,6 +204,14 @@
     .run-stat { margin: 0; text-align: center; font-size: .85rem; font-weight: 700; }
     .run-stat strong { display: block; margin-top: 3px; font-size: 1.05rem; }
     .run-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+    .life-meter { align-self: center; min-width: 120px; margin: 0; text-align: center; font-size: .85rem; font-weight: 700; }
+    .life-meter strong { display: block; margin-top: 3px; font-size: 1.05rem; }
+    .life-track { height: 15px; overflow: hidden; margin-top: 7px; border: 1px solid #554738; border-radius: 999px; background: #eee1cb; }
+    .life-fill { display: block; width: 100%; height: 100%; background: #43834b; transition: width .35s ease, background-color .25s ease; }
+    .life-fill.is-warning { background: #dda72f; --pulse-duration: 1s; animation: life-pulse var(--pulse-duration) ease-in-out infinite; }
+    .life-fill.is-critical { background: #bd3028; --pulse-duration: .5s; animation: life-pulse var(--pulse-duration) ease-in-out infinite; }
+    @keyframes life-pulse { 50% { filter: brightness(1.35); } }
+    .truck-bay { position: relative; }
     .yard-status {
       min-height: 1.5em;
       margin: 0;
@@ -223,6 +232,7 @@
       align-items: stretch;
     }
     .truck-card {
+      position: relative;
       min-width: 0;
       padding: 12px;
       border: 3px solid #806342;
@@ -230,6 +240,52 @@
       background: #f7e4bf;
       box-shadow: 0 4px 0 #84633e;
     }
+    .truck-card.truck-entering { animation: truck-arrive .45s cubic-bezier(.2, .8, .3, 1.2) both; }
+    .truck-card.contractor-happy { animation: contractor-happy .45s ease-in-out; }
+    .truck-card.contractor-angry { animation: contractor-angry .4s ease-in-out; }
+    .truck-ghost { z-index: 3; pointer-events: none; }
+    .truck-ghost.truck-exiting { animation: truck-drive-off .65s ease-in forwards; }
+    .truck-ghost.truck-exiting.contractor-happy { animation-name: truck-happy-exit; }
+    .truck-ghost.truck-exiting.contractor-angry { animation-name: truck-angry-exit; }
+    .feedback-popup {
+      position: absolute;
+      z-index: 5;
+      top: 4px;
+      left: 50%;
+      color: #26733b;
+      font-size: 1.05rem;
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 1px #fff;
+      animation: popup-float .75s ease-out forwards;
+    }
+    .feedback-popup.is-damage { color: #b32925; }
+    @keyframes truck-arrive { from { opacity: 0; transform: translateX(28px) scale(.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
+    @keyframes contractor-happy { 25%, 75% { transform: translateY(-5px) rotate(-1deg); } 50% { transform: translateY(0) rotate(1deg); } }
+    @keyframes contractor-angry { 20%, 60% { transform: translateX(-5px) rotate(-1deg); } 40%, 80% { transform: translateX(5px) rotate(1deg); } }
+    @keyframes truck-drive-off { to { opacity: 0; transform: translateX(115%) rotate(4deg); } }
+    @keyframes truck-happy-exit { 25% { transform: translateY(-8px); } 50% { transform: translateY(0); } to { opacity: 0; transform: translateX(115%) rotate(4deg); } }
+    @keyframes truck-angry-exit { 15%, 45%, 75% { transform: translateX(-5px); } 30%, 60% { transform: translateX(5px); } to { opacity: 0; transform: translateX(115%) rotate(-5deg); } }
+    @keyframes popup-float { to { opacity: 0; transform: translate(-50%, -28px) scale(1.08); } }
+    .app.feedback-flash::after {
+      position: absolute;
+      z-index: 10;
+      inset: 0;
+      border-radius: inherit;
+      background: #d72f2f55;
+      content: "";
+      pointer-events: none;
+      animation: screen-flash .35s ease-out forwards;
+    }
+    .app.animations-paused *, .app.animations-paused *::before, .app.animations-paused *::after {
+      animation-play-state: paused !important;
+    }
+    @keyframes screen-flash { from { opacity: .8; } to { opacity: 0; } }
+    .game-over-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+    .game-over-summary { max-width: 550px; padding: 18px; margin: 20px auto; border: 2px solid #d6bd93; border-radius: 12px; background: #fffdf6; }
+    .game-over-summary p { margin: 0; padding: 9px 0; border-bottom: 1px solid #e8dcc6; font-weight: 700; }
+    .game-over-summary p:last-child { border-bottom: 0; }
     .truck-card.is-active {
       border-color: #174b6d;
       box-shadow: 0 0 0 3px #8fc7df, 0 4px 0 #174b6d;
@@ -357,9 +413,14 @@
       .truck-card { padding: 14px; }
       .material-stacks { grid-template-columns: 1fr; }
       .bundle-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .life-meter { min-width: 100%; }
     }
     @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; }
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation: none !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
 </head>
@@ -409,7 +470,8 @@
       </fieldset>
 
       <div class="start-area">
-        <p class="high-score">High score: Not tracked yet</p>
+        <p class="high-score" id="title-high-score">High score: 0 points</p>
+        <button class="button secondary" id="title-mute-button" type="button" aria-pressed="false">Mute sound</button>
         <button class="button" id="start-button" type="button">Start Shift</button>
       </div>
     </section>
@@ -424,7 +486,14 @@
       </div>
       <section class="run-stats" aria-label="Run statistics">
         <p class="run-stat">Score<strong id="score-stat">0 points</strong></p>
-        <p class="run-stat">Life<strong id="hp-stat">100 HP</strong></p>
+          <div class="life-meter">
+            <span>Life</span>
+            <strong id="hp-stat">100 HP</strong>
+            <div class="life-track" id="life-bar" role="meter" aria-label="Life" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+              <span class="life-fill" id="life-bar-fill"></span>
+            </div>
+          </div>
+          <p class="run-stat">High score<strong id="game-high-score-stat">0 points</strong></p>
         <p class="run-stat">Wave<strong id="wave-stat">1</strong></p>
         <p class="run-stat">Streak<strong id="streak-stat">0 orders</strong></p>
         <p class="run-stat">Orders completed<strong id="orders-stat">0 orders</strong></p>
@@ -434,6 +503,7 @@
       <div class="run-controls">
         <button class="button secondary" id="pause-button" type="button">Pause</button>
         <button class="button secondary" id="restart-button" type="button">Restart</button>
+        <button class="button secondary" id="game-mute-button" type="button" aria-pressed="false">Mute sound</button>
       </div>
       <h3 class="bay-heading" id="bay-heading">Waiting trucks</h3>
       <div class="truck-bay" id="truck-bay" aria-labelledby="bay-heading"></div>
@@ -456,6 +526,7 @@
       <div class="run-controls">
         <button class="button" id="resume-button" type="button">Resume</button>
         <button class="button secondary" id="pause-restart-button" type="button">Restart</button>
+        <button class="button secondary" id="pause-mute-button" type="button" aria-pressed="false">Mute sound</button>
       </div>
     </section>
     <section class="screen" id="game-over-screen" aria-label="Game over" hidden></section>
@@ -498,6 +569,7 @@
       shipCooldownUntil: 0,
       lastAcceptedBadSignature: null,
       gameOver: false,
+      gameOverFinalized: false,
       isPaused: false,
       runTimeMs: 0,
       spawnRemainingMs: 0,
@@ -512,6 +584,11 @@
     };
     let runTimerIntervalId = null;
     let lastRunTickAt = null;
+    let gameOverTimeoutId = null;
+    let audioContext = null;
+    let isMuted = false;
+    const highScoreKey = "constr-crush-high-score";
+    const highScoreState = { value: 0, useMemoryFallback: false };
     const activePace = document.getElementById("active-pace");
     const startButton = document.getElementById("start-button");
     const gameplayTitle = document.getElementById("gameplay-title");
@@ -526,12 +603,292 @@
     const accuracyStat = document.getElementById("accuracy-stat");
     const spawnStat = document.getElementById("spawn-stat");
     const shipButton = document.getElementById("ship-truck-button");
+    const lifeBar = document.getElementById("life-bar");
+    const lifeBarFill = document.getElementById("life-bar-fill");
+    const muteButtons = [
+      document.getElementById("title-mute-button"),
+      document.getElementById("game-mute-button"),
+      document.getElementById("pause-mute-button")
+    ];
 
     function showScreen(name) {
       state.screen = name;
       for (const [screenName, element] of Object.entries(screens)) {
         element.hidden = screenName !== name;
       }
+    }
+
+    function parseHighScore(rawValue) {
+      if (typeof rawValue !== "string" || !/^\d+$/.test(rawValue)) return null;
+      const score = Number(rawValue);
+      return Number.isSafeInteger(score) && score >= 0 ? score : null;
+    }
+
+    function getHighScore(storage, scoreState = highScoreState) {
+      if (scoreState.useMemoryFallback) return scoreState.value;
+      try {
+        const store = storage ?? window.localStorage;
+        const rawValue = store.getItem(highScoreKey);
+        if (rawValue === null) {
+          scoreState.value = 0;
+          return 0;
+        }
+        const parsedScore = parseHighScore(rawValue);
+        if (parsedScore === null) {
+          scoreState.value = 0;
+          scoreState.useMemoryFallback = true;
+          return 0;
+        }
+        scoreState.value = parsedScore;
+        return parsedScore;
+      } catch (error) {
+        scoreState.useMemoryFallback = true;
+        return scoreState.value;
+      }
+    }
+
+    function saveHighScore(score, storage, scoreState = highScoreState) {
+      requireNonnegativeSafeInteger(score, "High score");
+      const previousHighScore = getHighScore(storage, scoreState);
+      if (score <= previousHighScore) return previousHighScore;
+      scoreState.value = score;
+      if (!scoreState.useMemoryFallback) {
+        try {
+          const store = storage ?? window.localStorage;
+          store.setItem(highScoreKey, String(score));
+        } catch (error) {
+          scoreState.useMemoryFallback = true;
+        }
+      }
+      return score;
+    }
+
+    function renderHighScore() {
+      const highScore = getHighScore();
+      const titleLabel = document.getElementById("title-high-score");
+      const gameLabel = document.getElementById("game-high-score-stat");
+      if (titleLabel) titleLabel.textContent = `High score: ${highScore} points`;
+      if (gameLabel) gameLabel.textContent = `${highScore} points`;
+      return highScore;
+    }
+
+    function getLifeBarPresentation(hp) {
+      if (!Number.isSafeInteger(hp) || hp < 0 || hp > 100) {
+        throw new RangeError("HP must be an integer between 0 and 100.");
+      }
+      if (hp < 30) return { color: "critical", pulseSeconds: .5 };
+      if (hp < 60) return { color: "warning", pulseSeconds: 1 };
+      return { color: "healthy", pulseSeconds: 0 };
+    }
+
+    function prefersReducedMotion() {
+      return window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    }
+
+    function renderLifeBar() {
+      const hp = Math.max(0, Math.min(100, state.hp));
+      const presentation = getLifeBarPresentation(hp);
+      hpStat.textContent = `${hp} HP`;
+      lifeBar.setAttribute("aria-valuenow", String(hp));
+      lifeBarFill.style.width = `${hp}%`;
+      lifeBarFill.classList.toggle("is-warning", presentation.color === "warning");
+      lifeBarFill.classList.toggle("is-critical", presentation.color === "critical");
+      return presentation;
+    }
+
+    function createGameOverSummary(gameState, highScore) {
+      return {
+        score: gameState.score,
+        highScore,
+        ordersFilled: gameState.exactShipments,
+        accuracy: calculateAccuracyPercent(
+          gameState.exactShipments,
+          gameState.acceptedBadSubmissions,
+          gameState.timeouts
+        ),
+        worstMistakeErrorPercent: gameState.worstMistakeErrorPercent
+      };
+    }
+
+    function renderGameOver() {
+      const summary = createGameOverSummary(state, renderHighScore());
+      const heading = document.createElement("h2");
+      heading.id = "game-over-title";
+      heading.tabIndex = -1;
+      heading.textContent = "Shift over!";
+      const intro = document.createElement("p");
+      intro.className = "intro";
+      intro.textContent = "The yard is closed for this run. Here is your shift summary.";
+      const details = document.createElement("div");
+      details.className = "game-over-summary";
+      details.setAttribute("aria-label", "Final run statistics");
+      const rows = [
+        ["Final score", `${summary.score} points`],
+        ["High score", `${summary.highScore} points`],
+        ["Orders filled", `${summary.ordersFilled} ${summary.ordersFilled === 1 ? "order" : "orders"}`],
+        ["Accuracy", `${summary.accuracy}%`],
+        ["Worst mistake", summary.worstMistakeErrorPercent > 0
+          ? `${summary.worstMistakeErrorPercent.toFixed(1)}% quantity error`
+          : "No mistakes recorded"]
+      ];
+      for (const [label, value] of rows) {
+        const row = document.createElement("p");
+        row.textContent = `${label}: ${value}`;
+        details.append(row);
+      }
+      const actions = document.createElement("div");
+      actions.className = "game-over-actions";
+      const playAgainButton = document.createElement("button");
+      playAgainButton.type = "button";
+      playAgainButton.className = "button";
+      playAgainButton.textContent = "Play Again";
+      playAgainButton.addEventListener("click", () => startRun(state.activePace));
+      const titleButton = document.createElement("button");
+      titleButton.type = "button";
+      titleButton.className = "button secondary";
+      titleButton.textContent = "Back to Title";
+      titleButton.addEventListener("click", returnToTitle);
+      actions.append(playAgainButton, titleButton);
+      screens.gameOver.replaceChildren(heading, intro, details, actions);
+    }
+
+    function handleGameOver() {
+      if (!state.gameOver || state.gameOverFinalized) return;
+      state.gameOverFinalized = true;
+      stopRunTimerLoop();
+      saveHighScore(state.score);
+      renderHighScore();
+      const showSummary = () => {
+        gameOverTimeoutId = null;
+        renderGameOver();
+        showScreen("gameOver");
+        document.getElementById("game-over-title").focus();
+      };
+      const delay = prefersReducedMotion() ? 0 : 700;
+      gameOverTimeoutId = window.setTimeout(showSummary, delay);
+    }
+
+    function updateMuteControls() {
+      for (const button of muteButtons) {
+        if (!button) continue;
+        button.textContent = isMuted ? "Sound off" : "Mute sound";
+        button.setAttribute("aria-pressed", String(isMuted));
+        button.setAttribute("aria-label", isMuted ? "Turn sound on" : "Mute sound");
+      }
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      updateMuteControls();
+      announce(isMuted ? "Sound muted." : "Sound on.");
+    }
+
+    function playSound(effect) {
+      if (isMuted) return;
+      const AudioContextType = window.AudioContext;
+      if (!AudioContextType) {
+        announce("Sound is unavailable in this browser.");
+        return;
+      }
+      try {
+        audioContext ??= new AudioContextType();
+        if (audioContext.state === "suspended") {
+          void audioContext.resume().catch(() => announce("Sound could not be played; the game will continue silently."));
+        }
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+        const now = audioContext.currentTime;
+        oscillator.type = effect === "ding" ? "sine" : "square";
+        oscillator.frequency.setValueAtTime(effect === "ding" ? 880 : 180, now);
+        if (effect === "ding") oscillator.frequency.exponentialRampToValueAtTime(1320, now + .12);
+        gain.gain.setValueAtTime(.0001, now);
+        gain.gain.exponentialRampToValueAtTime(.12, now + .02);
+        gain.gain.exponentialRampToValueAtTime(.0001, now + .2);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start(now);
+        oscillator.stop(now + .21);
+      } catch (error) {
+        announce("Sound could not be played; the game will continue silently.");
+      }
+    }
+
+    function captureTruckVisual(truckId) {
+      const card = truckBay.querySelector(`[data-truck-id="${CSS.escape(truckId)}"]`);
+      if (!card) return null;
+      const bayBounds = truckBay.getBoundingClientRect();
+      const cardBounds = card.getBoundingClientRect();
+      const ghost = card.cloneNode(true);
+      ghost.className = "truck-card truck-ghost";
+      ghost.setAttribute("aria-hidden", "true");
+      ghost.inert = true;
+      ghost.querySelectorAll("button").forEach((button) => { button.tabIndex = -1; });
+      return {
+        element: ghost,
+        left: cardBounds.left - bayBounds.left,
+        top: cardBounds.top - bayBounds.top,
+        width: cardBounds.width,
+        height: cardBounds.height
+      };
+    }
+
+    function addFeedbackPopup(element, text, isDamage) {
+      if (prefersReducedMotion()) return;
+      const popup = document.createElement("span");
+      popup.className = `feedback-popup${isDamage ? " is-damage" : ""}`;
+      popup.setAttribute("aria-hidden", "true");
+      popup.textContent = text;
+      element.append(popup);
+      popup.addEventListener("animationend", (event) => {
+        event.stopPropagation();
+        popup.remove();
+      }, { once: true });
+    }
+
+    function animateTruckExit(snapshot, mood, popupText) {
+      if (!snapshot || prefersReducedMotion()) return;
+      const { element, left, top, width, height } = snapshot;
+      Object.assign(element.style, {
+        position: "absolute",
+        left: `${left}px`,
+        top: `${top}px`,
+        width: `${width}px`,
+        height: `${height}px`,
+        margin: "0"
+      });
+      element.classList.add("contractor-" + mood, "truck-exiting");
+      addFeedbackPopup(element, popupText, mood === "angry");
+      truckBay.append(element);
+      element.addEventListener("animationend", (event) => {
+        if (event.animationName === "truck-drive-off" || event.animationName === "truck-angry-exit") element.remove();
+      });
+    }
+
+    function showTruckReaction(truckId, mood, popupText) {
+      if (prefersReducedMotion()) return;
+      const card = truckBay.querySelector(`[data-truck-id="${CSS.escape(truckId)}"]`);
+      if (!card) return;
+      card.classList.remove("contractor-happy", "contractor-angry");
+      void card.offsetWidth;
+      card.classList.add(`contractor-${mood}`);
+      addFeedbackPopup(card, popupText, mood === "angry");
+      card.addEventListener("animationend", (event) => {
+        if (event.animationName === `contractor-${mood}`) card.classList.remove(`contractor-${mood}`);
+      }, { once: true });
+    }
+
+    function flashDamage() {
+      if (prefersReducedMotion()) return;
+      const app = document.querySelector(".app");
+      app.classList.remove("feedback-flash");
+      void app.offsetWidth;
+      app.classList.add("feedback-flash");
+      const clearFlash = (event) => {
+        if (event.animationName !== "screen-flash") return;
+        app.classList.remove("feedback-flash");
+        app.removeEventListener("animationend", clearFlash);
+      };
+      app.addEventListener("animationend", clearFlash);
     }
 
     function targetCap(material, wave) {
@@ -827,7 +1184,8 @@
 
     function renderStats() {
       scoreStat.textContent = `${state.score} points`;
-      hpStat.textContent = `${state.hp} HP`;
+      renderLifeBar();
+      renderHighScore();
       waveStat.textContent = String(state.wave);
       streakStat.textContent = `${state.streak} ${state.streak === 1 ? "order" : "orders"}`;
       ordersStat.textContent = `${state.ordersCompleted} ${state.ordersCompleted === 1 ? "order" : "orders"}`;
@@ -850,6 +1208,9 @@
     }
 
     function renderTrucks() {
+      const existingTruckIds = new Set(
+        Array.from(truckBay.querySelectorAll("[data-truck-id]"), (card) => card.dataset.truckId)
+      );
       truckBay.replaceChildren();
       for (const [index, truck] of state.trucks.entries()) {
         const material = materialDefinitions.find((item) => item.id === truck.order.materialId);
@@ -857,6 +1218,7 @@
         const card = document.createElement("article");
         card.className = `truck-card${truck.id === state.activeTruckId ? " is-active" : ""}`;
         card.dataset.truckId = truck.id;
+        if (!existingTruckIds.has(truck.id)) card.classList.add("truck-entering");
         card.setAttribute("aria-label", `Truck ${index + 1} of 3, order for ${material.name}`);
 
         const select = document.createElement("button");
@@ -1113,19 +1475,25 @@
       }
 
       if (result.type === "exact") {
+        const truckVisual = captureTruckVisual(truck.id);
         state.trucks = state.trucks.filter((waitingTruck) => waitingTruck.id !== truck.id);
         state.activeTruckId = state.trucks[0]?.id ?? null;
         state.selectedBundleId = null;
         renderGame(state.activeTruckId ? `truck-${state.activeTruckId}` : undefined);
+        animateTruckExit(truckVisual, "happy", `✓ +${result.points} points`);
+        playSound("ding");
         const streakLabel = state.streak === 1 ? "order" : "orders";
         announce(`Exact shipment! Earned ${result.points} points. Score: ${state.score} points. Streak: ${state.streak} ${streakLabel}. Wave: ${state.wave}.`);
         return;
       }
 
-      if (state.gameOver) stopRunTimerLoop();
       renderGame();
+      showTruckReaction(truck.id, "angry", `-${result.totalDamage} HP`);
+      flashDamage();
+      playSound("honk");
       const resultMessage = `Bad shipment: ${result.errorPercent.toFixed(1)}% error. Damage: ${result.totalDamage} HP (${result.quantityDamage} HP quantity, ${result.wrongMaterialDamage} HP wrong materials). Life: ${result.hp} HP.`;
       announce(state.gameOver ? `${resultMessage} HP reached zero; the run has ended.` : resultMessage);
+      if (state.gameOver) handleGameOver();
     }
 
     function createValidationState(overrides = {}) {
@@ -1224,6 +1592,58 @@
       check("Accuracy counts exact, bad, and timeout events",
         calculateAccuracyPercent(0, 0, 0) === 0 &&
         calculateAccuracyPercent(1, 1, 1) === 33);
+      check("High-score parsing preserves safe integers and rejects malformed values",
+        parseHighScore(String(Number.MAX_SAFE_INTEGER)) === Number.MAX_SAFE_INTEGER &&
+        ["", " ", "broken", "-1", "1.5", "9007199254740992"].every((value) => parseHighScore(value) === null));
+      const fakeScoreStorage = {
+        value: "250",
+        writes: 0,
+        getItem() { return this.value; },
+        setItem(key, value) { this.value = value; this.writes += 1; }
+      };
+      const isolatedScoreState = { value: 0, useMemoryFallback: false };
+      const loadedHighScore = getHighScore(fakeScoreStorage, isolatedScoreState);
+      const savedHighScore = saveHighScore(251, fakeScoreStorage, isolatedScoreState);
+      saveHighScore(251, fakeScoreStorage, isolatedScoreState);
+      saveHighScore(200, fakeScoreStorage, isolatedScoreState);
+      check("High score only persists a new higher score as an exact integer string",
+        loadedHighScore === 250 && savedHighScore === 251 &&
+        fakeScoreStorage.value === "251" && fakeScoreStorage.writes === 1);
+      const invalidScoreState = { value: 0, useMemoryFallback: false };
+      const invalidScoreStorage = { getItem() { return "2.5"; }, setItem() { throw new Error("Should use memory fallback."); } };
+      const invalidStoredScore = getHighScore(invalidScoreStorage, invalidScoreState);
+      const memoryHighScore = saveHighScore(300, invalidScoreStorage, invalidScoreState);
+      const unavailableScoreState = { value: 0, useMemoryFallback: false };
+      const unavailableStorage = { getItem() { throw new Error("Storage unavailable."); } };
+      const unavailableReadScore = getHighScore(unavailableStorage, unavailableScoreState);
+      const unavailableSavedScore = saveHighScore(400, unavailableStorage, unavailableScoreState);
+      check("Invalid and unavailable high-score storage falls back to in-memory scores",
+        invalidStoredScore === 0 && invalidScoreState.useMemoryFallback &&
+        memoryHighScore === 300 && getHighScore(undefined, invalidScoreState) === 300 &&
+        unavailableReadScore === 0 && unavailableScoreState.useMemoryFallback &&
+        unavailableSavedScore === 400 && getHighScore(undefined, unavailableScoreState) === 400);
+      const lifeBoundaries = [
+        [100, "healthy", 0], [61, "healthy", 0], [60, "healthy", 0],
+        [59, "warning", 1], [30, "warning", 1], [29, "critical", .5],
+        [1, "critical", .5], [0, "critical", .5]
+      ];
+      check("Life bar colors and pulse speeds match all HP thresholds",
+        lifeBoundaries.every(([hp, color, pulse]) => {
+          const presentation = getLifeBarPresentation(hp);
+          return presentation.color === color && presentation.pulseSeconds === pulse;
+        }));
+      const summaryState = createValidationState({
+        score: 860,
+        exactShipments: 2,
+        acceptedBadSubmissions: 1,
+        timeouts: 1,
+        worstMistakeErrorPercent: 55.5
+      });
+      const gameOverSummary = createGameOverSummary(summaryState, 900);
+      check("Game-over summary preserves score, high score, orders, accuracy, and worst mistake",
+        gameOverSummary.score === 860 && gameOverSummary.highScore === 900 &&
+        gameOverSummary.ordersFilled === 2 && gameOverSummary.accuracy === 50 &&
+        gameOverSummary.worstMistakeErrorPercent === 55.5);
       check("Pace and wave timer formulas honor starts, reductions, and floors",
         calculateWaveTimerSeconds("patience", "Relaxed", 1) === 40 &&
         calculateWaveTimerSeconds("patience", "Standard", 1) === 30 &&
@@ -1308,6 +1728,24 @@
         pausedState.runTimeMs === 500 &&
         pausedState.spawnRemainingMs === 900 &&
         pausedState.trucks[0].patienceRemainingMs === 4000);
+      const endedState = createValidationState({
+        gameOver: true,
+        hp: 0,
+        runTimeMs: 1000,
+        spawnRemainingMs: 500,
+        trucks: [remainingTruck],
+        activeTruckId: "remaining"
+      });
+      const endedBefore = JSON.stringify(endedState);
+      const endedAdvance = advanceRunTimers(endedState, 5000);
+      const endedShipment = resolveShipment(
+        endedState,
+        createValidationTruck("ended", 1, [{ materialId: "lumber", size: 1 }]),
+        5000
+      );
+      check("Game-over feedback locks timers and shipment events",
+        endedAdvance.timeouts.length === 0 && !endedAdvance.spawned &&
+        endedShipment.type === "ended" && JSON.stringify(endedState) === endedBefore);
       const negativePatienceState = createValidationState({
         runTimeMs: 100,
         spawnRemainingMs: 500,
@@ -1416,24 +1854,32 @@
         console.log(`${result.passed ? "PASS" : "FAIL"} ${result.name}`);
       }
       const passed = results.filter((result) => result.passed).length;
-      console.log(`Stage 4 validation: ${passed}/${results.length} checks passed.`);
+      console.log(`Stage 5 validation: ${passed}/${results.length} checks passed.`);
       return results;
     }
 
     function processRunTimerTick(elapsedMs) {
+      const expiredTruckVisuals = new Map(
+        state.trucks
+          .filter((truck) => !truck.isDeparting && truck.patienceRemainingMs <= elapsedMs)
+          .map((truck) => [truck.id, captureTruckVisual(truck.id)])
+      );
       const result = advanceRunTimers(state, elapsedMs);
       if (result.timeouts.length || result.spawned) {
         renderGame();
-        const messages = result.timeouts.map((timeout) =>
-          `Truck timed out with ${timeout.errorPercent.toFixed(1)}% quantity error. Damage: 30 HP. Life: ${timeout.hp} HP.`
-        );
+        const messages = result.timeouts.map((timeout) => {
+          animateTruckExit(expiredTruckVisuals.get(timeout.truckId), "angry", "-30 HP");
+          playSound("honk");
+          return `Truck timed out with ${timeout.errorPercent.toFixed(1)}% quantity error. Damage: 30 HP. Life: ${timeout.hp} HP.`;
+        });
+        if (result.timeouts.length) flashDamage();
         if (result.spawned) messages.push("A new truck has arrived.");
         if (state.gameOver) messages.push("HP reached zero; the run has ended.");
         announce(messages.join(" "));
       } else {
         updateTimerDisplays();
       }
-      if (state.gameOver) stopRunTimerLoop();
+      if (state.gameOver) handleGameOver();
     }
 
     function tickRunTimer() {
@@ -1462,6 +1908,11 @@
     function startRun(pace) {
       if (!paceTimerSettings[pace]) throw new RangeError("Run pace is invalid.");
       stopRunTimerLoop();
+      document.querySelector(".app").classList.remove("animations-paused");
+      if (gameOverTimeoutId !== null) {
+        window.clearTimeout(gameOverTimeoutId);
+        gameOverTimeoutId = null;
+      }
       state.activePace = pace;
       activePace.textContent = pace;
       state.wave = 1;
@@ -1476,6 +1927,7 @@
       state.shipCooldownUntil = 0;
       state.lastAcceptedBadSignature = null;
       state.gameOver = false;
+      state.gameOverFinalized = false;
       state.isPaused = false;
       state.runTimeMs = 0;
       state.spawnRemainingMs = 0;
@@ -1495,12 +1947,37 @@
       gameplayTitle.focus();
     }
 
+    function returnToTitle() {
+      stopRunTimerLoop();
+      document.querySelector(".app").classList.remove("animations-paused");
+      if (gameOverTimeoutId !== null) {
+        window.clearTimeout(gameOverTimeoutId);
+        gameOverTimeoutId = null;
+      }
+      const selectedPace = state.activePace;
+      state.activePace = null;
+      state.isPaused = false;
+      state.trucks = [];
+      state.activeTruckId = null;
+      state.selectedBundleId = null;
+      state.gameOver = false;
+      state.gameOverFinalized = false;
+      if (selectedPace) {
+        const paceOption = document.querySelector(`input[name="pace"][value="${CSS.escape(selectedPace)}"]`);
+        if (paceOption) paceOption.checked = true;
+      }
+      renderHighScore();
+      showScreen("title");
+      startButton.focus();
+    }
+
     function pauseRun() {
       if (state.screen !== "gameplay" || state.gameOver) return;
       tickRunTimer();
       if (state.gameOver) return;
       stopRunTimerLoop();
       state.isPaused = true;
+      document.querySelector(".app").classList.add("animations-paused");
       showScreen("pause");
       document.getElementById("resume-button").focus();
     }
@@ -1508,6 +1985,7 @@
     function resumeRun() {
       if (state.screen !== "pause" || !state.isPaused || state.gameOver) return;
       state.isPaused = false;
+      document.querySelector(".app").classList.remove("animations-paused");
       showScreen("gameplay");
       renderGame();
       announce("Shift resumed.");
@@ -1545,17 +2023,12 @@
     document.getElementById("resume-button").addEventListener("click", resumeRun);
     document.getElementById("restart-button").addEventListener("click", () => startRun(state.activePace));
     document.getElementById("pause-restart-button").addEventListener("click", () => startRun(state.activePace));
+    for (const button of muteButtons) button.addEventListener("click", toggleMute);
 
-    document.getElementById("return-button").addEventListener("click", () => {
-      stopRunTimerLoop();
-      state.activePace = null;
-      state.isPaused = false;
-      state.trucks = [];
-      state.activeTruckId = null;
-      state.selectedBundleId = null;
-      showScreen("title");
-      startButton.focus();
-    });
+    document.getElementById("return-button").addEventListener("click", returnToTitle);
+    getHighScore();
+    renderHighScore();
+    updateMuteControls();
   </script>
 </body>
 </html>
