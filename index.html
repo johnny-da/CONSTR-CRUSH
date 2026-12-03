@@ -736,6 +736,11 @@
       if (!Number.isFinite(elapsedMs) || elapsedMs < 0) {
         throw new RangeError("Elapsed timer duration must be finite and nonnegative.");
       }
+      if (gameState.trucks.some((truck) =>
+        !Number.isFinite(truck.patienceRemainingMs) || truck.patienceRemainingMs < 0
+      )) {
+        throw new RangeError("Truck patience must be finite and nonnegative.");
+      }
       if (gameState.isPaused || gameState.gameOver || elapsedMs === 0) {
         return { timeouts: [], spawned: false };
       }
@@ -1303,6 +1308,28 @@
         pausedState.runTimeMs === 500 &&
         pausedState.spawnRemainingMs === 900 &&
         pausedState.trucks[0].patienceRemainingMs === 4000);
+      const negativePatienceState = createValidationState({
+        runTimeMs: 100,
+        spawnRemainingMs: 500,
+        trucks: [
+          { ...remainingTruck, id: "valid-before-negative", patienceRemainingMs: 5000 },
+          { ...expiredTruck, id: "negative-patience", patienceRemainingMs: -1 }
+        ],
+        activeTruckId: "valid-before-negative"
+      });
+      const negativePatienceBefore = JSON.stringify(negativePatienceState);
+      let negativePatienceRejected = false;
+      try {
+        advanceRunTimers(negativePatienceState, 1000);
+      } catch (error) {
+        if (!(error instanceof RangeError)) throw error;
+        negativePatienceRejected = true;
+      }
+      check("Negative patience is rejected without changing run state",
+        negativePatienceRejected &&
+        JSON.stringify(negativePatienceState) === negativePatienceBefore &&
+        negativePatienceState.hp === 100 &&
+        negativePatienceState.timeouts === 0);
       const generatedOrdersPass = [1, 2, 3, 4, 7, 9, 10, 12].every((wave) =>
         materialDefinitions.every((material) => {
           const bundleCount = Math.min(2 + Math.floor((wave - 1) / 2), 6);

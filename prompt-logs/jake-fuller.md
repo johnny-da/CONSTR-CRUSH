@@ -49,3 +49,13 @@
 - **Summary:** Pulled `origin/main` (already up to date), implemented Stage 4 timers, wave-based truck spawning, patience timeouts, three-truck queue limits and retries, active-truck fallback, Pause/Resume, and Restart. Added deterministic timer checks and updated the Stage 4 restart and per-member prompt-log guidance. No Stage 5 or 6 features were started.
 - **Files changed:** `AGENTS.md`; `index.html`; `spec.md`; `prompt-logs/jake-fuller.md`.
 - **Worked:** Yes. Embedded JavaScript parsed successfully; `window.runSpecValidation()` passed 22/22 checks, including active and non-active timeouts, in a simulated DOM runtime. UI simulation passed immediate start, pause/resume timer freezing, fractional-clock exact shipment, and restart checks. Integrated-browser attachment timed out, so visual/manual browser checks remain unverified. `git diff --check` passed.
+
+## 2026-12-03 11:06:04.104 -06:00
+- **Entered by:** Jake Fuller
+- **Verbatim prompt:**
+  ```
+  Fix only the V28 failure: a negative patience value must be rejected and must not change state, cause a timeout, or reduce HP. Don't change anything else and don't start Stage 5. Then rerun the V28 fixtures and show expected vs. actual.
+  ```
+- **Summary:** Added an upfront timer-state validation that rejects non-finite or negative truck patience before any run state can advance. Added a deterministic regression case that places a negative patience value after a valid truck and confirms the entire state remains unchanged. No Stage 5 work was started.
+- **Files changed:** `index.html`; `prompt-logs/jake-fuller.md`.
+- **Worked:** Yes. `window.runSpecValidation()` passed 23/23 checks. The V28 fixtures matched expected outcomes, including negative patience rejection with unchanged run time, spawn timer, truck patience, timeout count, and HP. `git diff --check` passed.
