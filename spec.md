@@ -12,7 +12,7 @@ Assumed knowledge: Basic familiarity with US customary construction units (linea
 Platform: Single-file client-side web app (index.html containing HTML, CSS, and vanilla JavaScript) deployed on GitHub Pages with no external backend. High scores store locally in localStorage.
 Repository vs. published site: index.html is the published site; spec.md, AGENTS.md, prompt-logs/, the historical prompts.md, and README.md remain in the GitHub repository for documentation, prompt logging, and grading.
 Responsive layout & input modes: Designed for desktop, tablet, and mobile viewports (down to 360px wide) using mouse drag-and-drop, touch tap-to-place, and keyboard navigation:
-Keyboard workflow: Press Tab / Shift+Tab (or arrow keys within a group) to move focus across yard bundle buttons, truck slots, loaded bundle chips, Clear Truck, and Ship Truck. Press Enter or Space on a bundle to select/place it into the active truck, press Enter or Space on a loaded bundle chip inside a truck to remove that bundle, press Enter or Space on a truck slot to make it active, and press Enter or Space on Ship Truck to submit the active truck.
+Keyboard workflow: Press Tab / Shift+Tab (or arrow keys within a group) to move focus across yard bundle buttons, truck slots, loaded bundle chips, Clear Truck, and Ship Truck. Press Enter or Space on a bundle to select/place it into the active truck, press Enter or Space on a loaded bundle chip inside a truck to remove that bundle, press Enter or Space on a truck slot to make it active, and press Enter or Space on Ship Truck to submit a non-exact load and accept its penalty. Exact loads ship automatically when completed.
 Accessibility: The interface must include visible keyboard focus indicators, a visible mute control, reduced-motion behavior that removes nonessential movement, and text/ARIA status announcements for score, HP, active-truck changes, shipments, and timeouts. Touch controls must provide at least 44 px by 44 px targets.
 Pacing: Relaxed and Standard are title-screen choices only. The selected mode persists for the entire run and resets to no active run when returning to the title.
 ## Inputs
@@ -22,10 +22,9 @@ Concrete (bags): 50 bags, 20 bags, 10 bags, 5 bags, 1 bag
 Steel Rebar (ft): 20 ft, 10 ft, 5 ft, 2 ft, 1 ft
 Truck queue, active selection & mixed materials: Up to 3 trucks can wait in the bay at once. Each truck displays its own distinct order ticket (material type, target quantity, unit) and individual patience bar. New trucks arrive on a wave-based spawn timer when fewer than 3 trucks are waiting; if a truck's patience hits zero, it leaves angry and deals timeout damage. Clicking/tapping a truck makes it the active truck (if no truck is explicitly selected yet, the oldest waiting truck defaults to active; if that active truck leaves on timeout, selection moves to the next waiting truck, or none if the bay is empty). Other waiting trucks continue counting down their patience timers while one truck is active. A truck can hold mixed materials if the player drops them in, and any bundle whose material does not match that truck's order counts as a wrong-material error (excluded from the target material's loaded sum and penalized separately).
 The first truck spawns immediately when Start or Play Again begins a run. The spawn timer starts after that truck appears and resets after each successful spawn. If the bay is full when the timer expires, the timer waits and retries at the next spawn interval. Spawn timers pause with the game. When no truck is explicitly selected, the oldest waiting truck is active. After a successful shipment or timeout, the oldest remaining waiting truck becomes active.
-Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. Clicking Ship Truck evaluates the active truck's load against its order:
-Exact match: Truck departs happy, score increases, and the next waiting truck (if any) becomes active.
-Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and re-ship as long as the truck's patience timer has not expired and life remains above 0.
-Repeated bad submissions: A bad ship attempt starts a 500 ms Ship Truck input cooldown, but it does not remove or replace the truck. A repeated submission may deal damage again only after the cooldown and only if the load or truck state has changed since the previous accepted bad submission.
+Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. When matching-material bundles exactly equal the target and there are no wrong-material bundles, the truck ships automatically, the score increases, and the next waiting truck (if any) becomes active. Clicking Ship Truck submits a non-exact active load:
+Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and submit again as long as the truck's patience timer has not expired and life remains above 0.
+Repeated bad submissions: A bad ship attempt starts a 500 ms Ship Truck input cooldown, but it does not remove or replace the truck. The cooldown blocks further bad submissions, but never delays automatic completion of an exact load. A repeated bad submission may deal damage again only after the cooldown and only if the load or truck state has changed since the previous accepted bad submission.
 Repeated-submission signature: A load change means the active truck's matching and wrong-material bundle counts changed. Selecting another truck is also a truck-state change. Repeated attempts on the same truck with the same bundle counts remain blocked after the cooldown. Switching away and back does not change the current load signature and does not permit another repeated attempt.
 Game state controls:
 Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and starts timers.
@@ -48,7 +47,7 @@ Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers bac
 **Error %:** Error % = |Loaded - Target| / Target x 100. An empty truck is 100% error.
 For a timeout, Loaded is the current matching-material sum and Wrong-material bundles remain separate. The timeout Error % still uses `|Loaded - Target| / Target × 100`; an empty timeout is 100%.
 
-**Damage per Ship Truck click (HP, 0-100 scale):**
+**Damage per accepted bad Ship Truck click (HP, 0-100 scale):**
 
 | Condition | Damage |
 |---|---|
@@ -59,7 +58,7 @@ For a timeout, Loaded is the current matching-material sum and Wrong-material bu
 | Each wrong-material bundle | +15 HP |
 | Truck patience hits 0 (timeout) | 30 HP |
 
-Total damage = quantity damage + wrong-material damage. Damage applies on every Ship Truck click on a bad load. HP is clamped between 0 and 100. The game ends when HP <= 0.
+Total damage = quantity damage + wrong-material damage. Damage applies on every accepted bad Ship Truck submission. HP is clamped between 0 and 100. The game ends when HP <= 0.
 
 **Score:** Points per exact order = (100 + 5 x floor(seconds of patience left)) x streak multiplier, rounded down to the nearest whole point. The streak multiplier uses the streak from before the successful order: min(1 + 0.1 x streak, 2.0). The streak then goes up 1 per exact order and resets to 0 on any bad ship or timeout. Patience seconds are clamped at zero when calculating points.
 
@@ -82,7 +81,7 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 ## Outputs
 - **Life bar:** Green at 60-100 HP, yellow at 30-59 HP, red below 30 HP. It animates smoothly when HP changes. The pulse speeds up as HP drops: no pulse at 60 HP or above, 1.0-second pulse at 30-59 HP, and 0.5-second pulse below 30 HP. HP is always clamped to 0-100.
 - **Truck patience bar:** Each truck's bar shrinks as time runs out. Color is based on the percentage of that truck's starting patience remaining: green above 60%, yellow above 30% through 60%, and red at or below 30%.
-- **Correct order:** Truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
+- **Correct order:** As soon as matching-material bundles equal the target with no wrong-material bundles, the truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
 - **Wrong order or timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and (on timeout) the truck drives off angry.
 - **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket (material, target, unit).
 - **Running total:** The active truck shows "Loaded: X of Target Y (unit)" and updates as bundles are added or removed.
@@ -145,9 +144,9 @@ V4
 
 Exact shipment and scoring
 
-Ship an exact load with no wrong-material bundles. Repeat with patience seconds chosen to exercise 0, 1, and larger values, and streak values 0, 1, and a value that reaches the 2.0 cap.
+Load an exact order with no wrong-material bundles and do not click Ship Truck. Repeat with patience seconds chosen to exercise 0, 1, and larger values, and streak values 0, 1, and a value that reaches the 2.0 cap. Also load an exact matching total while a wrong-material bundle remains in the truck.
 
-Truck departs happy; no HP is lost; points equal (100 + 5 × floor(patience seconds left)) × the pre-shipment multiplier, rounded down. Streak increases by one and wave changes only after every third completed order.
+The exact load with no wrong materials ships automatically: the truck departs happy, no HP is lost, and points equal (100 + 5 × floor(patience seconds left)) × the pre-shipment multiplier, rounded down. Streak increases by one and wave changes only after every third completed order. An exact matching total with any wrong-material bundle remains loaded and does not score or depart until the wrong bundle is removed.
 
 V5
 
@@ -169,9 +168,9 @@ V7
 
 Bad shipment recovery and cooldown
 
-Submit a bad load, click Ship repeatedly during the 500 ms cooldown, then retry unchanged after the cooldown. Change the load (or truck state) and retry after cooldown.
+Submit a bad load, click Ship repeatedly during the 500 ms cooldown, then retry unchanged after the cooldown. Change the load (or truck state) and retry after cooldown. After a bad submission, complete an exact load during the cooldown.
 
-The click during cooldown is ignored. An unchanged bundle signature cannot cause another accepted damage event after the cooldown. Changing matching or wrong-material bundle counts can be accepted, and selecting a different truck is a truck-state change but switching away and back does not create a new signature. Bad attempts leave the truck in place, reset streak, and count once each when accepted. Clear Truck and correct the load before patience expires to confirm recovery remains possible.
+The click during cooldown is ignored. An unchanged bundle signature cannot cause another accepted damage event after the cooldown. Changing matching or wrong-material bundle counts can be accepted, and selecting a different truck is a truck-state change but switching away and back does not create a new signature. Completing an exact load during the cooldown still ships immediately with no damage. Bad attempts leave the truck in place, reset streak, and count once each when accepted. Clear Truck and correct the load before patience expires to confirm recovery remains possible.
 
 V8
 
@@ -275,9 +274,9 @@ V19
 
 Ship, timeout, and spawn race conditions
 
-At the same timestamp, attempt an exact shipment while patience expires and test a timeout while a truck is departing or a spawn slot becomes available.
+At the same timestamp, add the final bundle for an exact load while patience expires and test a timeout while a truck is departing or a spawn slot becomes available.
 
-Only one outcome is accepted for the race: patience zero resolves as timeout unless the shipment was processed first. The truck leaves exactly once, no duplicate points or HP damage occur, and the spawn timer uses one available slot.
+Only one outcome is accepted for the expiring truck: patience zero resolves as timeout unless its automatic exact shipment was processed first. The truck leaves exactly once, no duplicate points or HP damage occur, and the spawn timer uses one available slot.
 
 V20
 
@@ -411,17 +410,17 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 
 ### Stage 3 — Shipment rules and deterministic checks
 
-**Goal:** Evaluate shipments, apply damage, and track score and streaks.
+**Goal:** Automatically complete exact loads, evaluate incorrect submissions, apply damage, and track score and streaks.
 
 **Files or sections**
-- Extend `index.html` with exact-shipment scoring, damage, HP clamping, cooldown and load signatures, streaks, wave advancement, and event statistics.
+- Extend `index.html` with automatic exact-load scoring and departure, damage for submitted incorrect loads, HP clamping, cooldown and load signatures, streaks, wave advancement, and event statistics.
 - Add `window.runSpecValidation()` to run deterministic calculation checks and print named pass/fail results. Use controlled inputs rather than waiting for random orders.
 - Update the applicable prompt log.
 
 **Manual validation — directly mapped to the spec**
 - **V1–V2:** Check bundle units, generated order counts, caps, and solvability.
 - **V3:** Add, remove, and clear matching and wrong-material bundles; verify the running total.
-- **V4:** Verify exact-shipment points, pre-shipment streak multiplier, and wave advancement.
+- **V4:** Complete exact loads without clicking Ship Truck; verify automatic departure, points, pre-shipment streak multiplier, and wave advancement.
 - **V5–V6:** Exercise quantity-error thresholds, wrong-material penalties, and combined damage.
 - **V7:** Verify cooldown, unchanged-signature blocking, changed-load retries, and recovery.
 - Run `window.runSpecValidation()` in the browser console and inspect its pass/fail output; also perform the interaction checks manually.

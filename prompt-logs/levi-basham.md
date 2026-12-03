@@ -90,3 +90,13 @@
 - **Summary:** Added a repository rule requiring commit subjects for work from Levi Basham's prompts to include `Levi` and describe the change.
 - **Files changed:** `AGENTS.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; the commit-message convention is documented for future work.
+
+## 2026-12-03 16:49:52 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  when the correct amount of material is loaded in a truck/order give the score and let the order move off screen for the next one
+  ```
+- **Summary:** Changed exact orders to score and depart automatically when the matching load is complete, with the next waiting truck selected. Incorrect loads still require submission; removing wrong material can complete an exact load.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; all 31 embedded checks passed. Browser checks confirmed automatic scoring/departure and next-truck selection, and that wrong-material loads wait until corrected.

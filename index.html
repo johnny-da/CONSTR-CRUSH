@@ -515,7 +515,7 @@
         <button class="button secondary" id="clear-truck-button" type="button" data-focus-key="clear-truck">Clear Truck</button>
         <button class="button" id="ship-truck-button" type="button" data-focus-key="ship-truck">Ship Truck</button>
       </div>
-      <p class="loading-note">Choose a truck, load its exact order, then ship it. Keyboard: focus a bundle and press Enter or Space to load it into the active truck.</p>
+      <p class="loading-note">Exact loads ship automatically for points. Ship a short, overfilled, or mixed-material load to submit it and take the penalty. Keyboard: focus a bundle and press Enter or Space to load it into the active truck.</p>
       <button class="button" id="return-button" type="button">Return to title</button>
     </section>
 
@@ -1031,6 +1031,10 @@
       return { matching, matchingCount, wrongCount };
     }
 
+    function isExactLoad(truck, totals = loadTotals(truck)) {
+      return totals.matching === truck.order.target && totals.wrongCount === 0;
+    }
+
     function calculateWaveTimerSeconds(timerType, pace, wave) {
       if (!Number.isSafeInteger(wave) || wave < 1) {
         throw new RangeError("Wave must be a positive safe integer.");
@@ -1132,15 +1136,15 @@
     function resolveShipment(gameState, truck, now) {
       if (gameState.gameOver) return { type: "ended" };
       if (!Number.isSafeInteger(now) || now < 0) return { type: "invalid-time" };
-      if (now < gameState.shipCooldownUntil) {
-        return { type: "cooldown", remainingMs: gameState.shipCooldownUntil - now };
-      }
 
       const totals = loadTotals(truck);
       const damage = calculateShipmentDamage(totals.matching, truck.order.target, totals.wrongCount);
-      const isExact = totals.matching === truck.order.target && totals.wrongCount === 0;
+      const isExact = isExactLoad(truck, totals);
 
       if (!isExact) {
+        if (now < gameState.shipCooldownUntil) {
+          return { type: "cooldown", remainingMs: gameState.shipCooldownUntil - now };
+        }
         const signature = createShipmentSignature(truck, totals);
         if (signature === gameState.lastAcceptedBadSignature) return { type: "unchanged" };
 
@@ -1180,6 +1184,13 @@
       gameState.streak = streak;
       gameState.wave = calculateWaveForOrders(ordersCompleted);
       return { type: "exact", points, score };
+    }
+
+    function tryAutoShipExactLoad(truck) {
+      if (!isExactLoad(truck)) return false;
+      state.activeTruckId = truck.id;
+      handleShipTruck();
+      return true;
     }
 
     function renderStats() {
@@ -1286,6 +1297,7 @@
             event.stopPropagation();
             truck.bundles = truck.bundles.filter((item) => item.id !== bundle.id);
             renderGame(`truck-${truck.id}`);
+            if (tryAutoShipExactLoad(truck)) return;
             announce(`Removed ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}.`);
           });
           chips.append(chip);
@@ -1428,6 +1440,7 @@
       truck.bundles.push({ id: `bundle-${state.nextBundleId++}`, materialId: definition.material.id, size: definition.size });
       state.selectedBundleId = null;
       renderGame(`truck-${truck.id}`);
+      if (tryAutoShipExactLoad(truck)) return;
       announce(message);
     }
 
@@ -1560,6 +1573,24 @@
 
       check("Error percentage handles exact and empty loads",
         calculateErrorPercent(100, 100) === 0 && calculateErrorPercent(0, 100) === 100);
+      const exactLoad = createValidationTruck("exact-load", 10, [{ materialId: "lumber", size: 10 }]);
+      const exactLoadWithWrongMaterial = createValidationTruck("exact-with-wrong", 10, [
+        { materialId: "lumber", size: 10 },
+        { materialId: "concrete", size: 1 }
+      ]);
+      const shortLoad = createValidationTruck("short-load", 10, [{ materialId: "lumber", size: 9 }]);
+      check("Automatic completion requires an exact matching load with no wrong materials",
+        isExactLoad(exactLoad) &&
+        !isExactLoad(exactLoadWithWrongMaterial) &&
+        !isExactLoad(shortLoad));
+      const exactDuringCooldownState = createValidationState({ shipCooldownUntil: 500 });
+      const exactDuringCooldownResult = resolveShipment(
+        exactDuringCooldownState,
+        createValidationTruck("exact-during-cooldown", 10, [{ materialId: "lumber", size: 10 }]),
+        100
+      );
+      check("Exact loads complete immediately during the bad-submission cooldown",
+        exactDuringCooldownResult.type === "exact" && exactDuringCooldownState.score === 100);
       const controlledLoads = [100, 90, 89, 75, 74, 0];
       const controlledDamage = controlledLoads.map((loaded) =>
         calculateQuantityDamage(calculateErrorPercent(loaded, 100))

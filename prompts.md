@@ -101,3 +101,9 @@
 - **Asked:** be sure that when you commit things from my prompts that Levi is included in the message of what was done
 - **Changed:** Added a rule to `AGENTS.md` requiring commit subjects for work from Levi Basham's prompts to include `Levi` and describe the change.
 - **Worked:** Yes; the convention is documented for future commits.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
+- **Asked:** when the correct amount of material is loaded in a truck/order give the score and let the order move off screen for the next one
+- **Changed:** Updated `index.html` to automatically score and ship exact loads, and updated `spec.md` to document the behavior and its validation cases.
+- **Worked:** Yes; the 31 embedded checks passed and browser interactions confirmed automatic completion, next-truck selection, and no completion while wrong material remains loaded.
