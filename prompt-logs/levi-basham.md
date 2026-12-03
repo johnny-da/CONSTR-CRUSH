@@ -1,0 +1,62 @@
+# Levi Basham's Prompt Log
+
+## 2026-12-01
+- **Entered by:** Levi Basham
+- **Asked:** If the user says a prompt to you, will it be recorded under their name in `prompts.md`?
+- **Changed:** Recorded this prompt-log question and explained the repository workflow.
+- **Worked:** Yes; future prompts are recorded under the Git user's name.
+
+- **Entered by:** Levi Basham
+- **Asked:** Read `spec.md` and review the design without writing code, point out problems, and suggest improvements.
+- **Changed:** No game code. Reviewed the full specification for design problems and improvement opportunities; recorded this request.
+- **Worked:** Yes; design review findings are provided in the response.
+
+- **Entered by:** Levi Basham
+- **Asked:** Make the suggested specification changes, including largest-percentage-worst-mistake, title-only pace selection, the centered red block title and subtitle, truck sizing, animation limits, and wave target caps.
+- **Changed:** Updated `spec.md` with clarified scoring, spawn, truck selection, repeated-submission, target-generation, storage, accessibility, layout, animation, team workflow, validation, and design-review rules. No game code changed.
+- **Worked:** Yes; specification validation and the Git diff check passed before commit.
+
+- **Entered by:** Levi Basham
+- **Asked:** Read `spec.md` again and identify any remaining problems or suggested improvements without writing code.
+- **Changed:** No game code or specification text changed. Reviewed the specification for remaining ambiguity and implementation risks; recorded this request.
+- **Worked:** Yes; design-review findings are provided in the response.
+
+- **Entered by:** Levi Basham
+- **Asked:** Which opinions were needed for the remaining specification changes?
+- **Changed:** No game code or specification text changed. Recorded the requested decision categories and the user's preferred behaviors.
+- **Worked:** Yes; design decisions were collected for the repeat-signature, timeout, mobile-truck, game-over, cooldown, sound, spawn, and pause rules.
+
+- **Entered by:** Levi Basham
+- **Asked:** Review the validation plan, make necessary changes, resolve any needed opinions, and add extra cases.
+- **Changed:** Updated `spec.md` with explicit repeated-submission signatures, pause behavior, timeout error calculation, required generated sound and mute behavior, mobile truck stacking, final lethal animation limits, and validation cases V18-V25. No game code changed.
+- **Worked:** Yes; specification and validation-plan changes passed the Git diff check before commit.
+
+- **Entered by:** Levi Basham
+- **Asked:** Check whether every Calculation and Output item has a test and whether blank, zero, negative, and huge-input edge cases are covered.
+- **Changed:** No specification or game-code text changed. Audited the `Calculations` and `Outputs` sections against validation cases V1-V25 and recorded this review request.
+- **Worked:** Yes; the coverage audit findings are provided in the response.
+
+- **Entered by:** Levi Basham
+- **Asked:** Whether changes are needed after the Calculations and Outputs coverage audit.
+- **Changed:** No specification or game-code text changed. Recorded that validation-plan additions are recommended to close edge-case gaps.
+- **Worked:** Yes; the change recommendation is provided in the response.
+
+- **Entered by:** Levi Basham
+- **Asked:** Add the missing calculation/output edge-case validation and ask for an opinion if needed.
+- **Changed:** Updated `spec.md` to define zero-event accuracy, valid numeric fixture rules, patience-bar color thresholds, exact life-bar pulse boundaries, expanded high-score invalid-data coverage, and validation cases V26-V28 for life/HP limits, patience colors, and blank/zero/negative/huge values. No game code changed.
+- **Worked:** Yes; spec consistency and diff checks passed before commit.
+
+- **Entered by:** Levi Basham
+- **Asked:** Commit the current specification changes with the message `Levi Spec` and push them to GitHub.
+- **Changed:** Preserved the pending team responsibilities/workflow update in `spec.md` and recorded this commit request.
+- **Worked:** Yes; documentation diff checks passed before commit and push.
+
+## 2026-12-03 16:32:17 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  lets go ahead and make a prompt log for my prompts in specific under the prompt-logs called levi-basham.md like the other ones in there. only log my prompts in there and copy the prompts that are currently in prompts.md with my name on it into the levi-basham.md part until now.
+  ```
+- **Summary:** Created this Levi-only prompt log with all ten historical entries attributed to Levi Basham in `prompts.md`, and recorded this request.
+- **Files changed:** `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; the historical entries and this request are recorded in the member log.
