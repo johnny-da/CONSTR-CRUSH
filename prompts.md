@@ -86,6 +86,12 @@
 
 ## 2026-12-03
 - **Entered by:** Levi Basham
+- **Asked:** Start each run with three trucks instead of one, then continue the normal spawn process.
+- **Changed:** Updated `index.html` to fill all three truck bays at run start and `spec.md` to document and validate the initial bay behavior.
+- **Worked:** Yes; all 34 embedded checks passed, and browser checks confirmed the full initial bay and regular spawn interval.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
 - **Asked:** lets go ahead and make a prompt log for my prompts in specific under the prompt-logs called levi-basham.md like the other ones in there. only log my prompts in there and copy the prompts that are currently in prompts.md with my name on it into the levi-basham.md part until now.
 - **Changed:** Created `prompt-logs/levi-basham.md` with the ten historical prompts attributed to Levi Basham and this request.
 - **Worked:** Yes; the requested Levi-only prompt log was created and the request was recorded.

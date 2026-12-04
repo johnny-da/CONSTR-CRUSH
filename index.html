@@ -1157,6 +1157,14 @@
       return true;
     }
 
+    function spawnInitialTruckBay(gameState) {
+      while (gameState.trucks.length < 3) {
+        if (!spawnTruck(gameState)) {
+          throw new Error("Could not fill the initial truck bay.");
+        }
+      }
+    }
+
     function handleTruckTimeout(gameState, truck) {
       if (!gameState.trucks.some((waitingTruck) => waitingTruck.id === truck.id)) return null;
       const totals = loadTotals(truck);
@@ -1913,6 +1921,27 @@
         retryAdvance.spawned &&
         fullBayState.trucks.length === 3 &&
         fullBayState.activeTruckId === "bay-b");
+      const initialBayState = createValidationState();
+      spawnInitialTruckBay(initialBayState);
+      const initialTruckCount = initialBayState.trucks.length;
+      const initialActiveTruckId = initialBayState.activeTruckId;
+      const initialPatienceIsFull = initialBayState.trucks.every((truck) =>
+        truck.patienceRemainingMs === calculatePatienceDurationMs("Standard", 1)
+      );
+      const initialSpawnInterval = initialBayState.spawnRemainingMs;
+      const initialBayAdvance = advanceRunTimers(
+        initialBayState,
+        initialSpawnInterval,
+        () => .2
+      );
+      check("New runs fill all three bays and wait for the regular spawn interval",
+        initialTruckCount === 3 &&
+        initialActiveTruckId === initialBayState.trucks[0].id &&
+        initialPatienceIsFull &&
+        !initialBayAdvance.spawned &&
+        initialBayState.trucks.length === 3 &&
+        initialBayState.spawnRemainingMs === initialSpawnInterval &&
+        initialSpawnInterval === calculateSpawnIntervalMs("Standard", 1));
       const pausedState = createValidationState({
         isPaused: true,
         runTimeMs: 500,
@@ -2165,10 +2194,10 @@
       state.dragSource = null;
       state.acceptedDrop = false;
       state.suppressBundleClick = false;
-      spawnTruck(state);
+      spawnInitialTruckBay(state);
       showScreen("gameplay");
       renderGame();
-      announce("The first truck has arrived. Load its order before patience runs out.");
+      announce("Three trucks have arrived. Load their orders before patience runs out.");
       startRunTimerLoop();
       gameplayTitle.focus();
     }

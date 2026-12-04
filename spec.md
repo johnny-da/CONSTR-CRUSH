@@ -21,15 +21,15 @@ Bundle types, units & stock: Infinite stock of standard bundles per material (ca
 Concrete (bags): 50 bags, 20 bags, 10 bags, 5 bags, 1 bag
 Steel Rebar (ft): 20 ft, 10 ft, 5 ft, 2 ft, 1 ft
 Truck queue, active selection & mixed materials: Up to 3 trucks can wait in the bay at once. Each truck displays its own distinct order ticket with one or more required material types, target quantities, and units, plus an individual patience bar. New trucks arrive on a wave-based spawn timer when fewer than 3 trucks are waiting; if a truck's patience hits zero, it leaves angry and deals timeout damage. Clicking/tapping a truck makes it the active truck (if no truck is explicitly selected yet, the oldest waiting truck defaults to active; if that active truck leaves on timeout, selection moves to the next waiting truck, or none if the bay is empty). Other waiting trucks continue counting down their patience timers while one truck is active. A truck can hold mixed materials if the player drops them in, and any bundle whose material is not required by that truck's order counts as a wrong-material error (excluded from all ordered material sums and penalized separately).
-The first truck spawns immediately when Start or Play Again begins a run. The spawn timer starts after that truck appears and resets after each successful spawn. If the bay is full when the timer expires, the timer waits and retries at the next spawn interval. Spawn timers pause with the game. When no truck is explicitly selected, the oldest waiting truck is active. After a successful shipment or timeout, the oldest remaining waiting truck becomes active.
+The first three trucks spawn immediately when Start or Play Again begins a run. The spawn timer starts after those trucks appear and resets after each successful spawn. If the bay is full when the timer expires, the timer waits and retries at the next spawn interval. Spawn timers pause with the game. When no truck is explicitly selected, the oldest waiting truck is active. After a successful shipment or timeout, the oldest remaining waiting truck becomes active.
 Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. When every required material's bundles exactly equal its target and there are no wrong-material bundles, the truck ships automatically, the score increases, and the next waiting truck (if any) becomes active. After a successful shipment, the spawn countdown resets to a full interval for the current wave so the cleared bay slot stays open. Clicking Ship Truck submits a non-exact active load:
 Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and submit again as long as the truck's patience timer has not expired and life remains above 0.
 Repeated bad submissions: A bad ship attempt starts a 500 ms Ship Truck input cooldown, but it does not remove or replace the truck. The cooldown blocks further bad submissions, but never delays automatic completion of an exact load. A repeated bad submission may deal damage again only after the cooldown and only if the load or truck state has changed since the previous accepted bad submission.
 Repeated-submission signature: A load change means the active truck's matching and wrong-material bundle counts changed. Selecting another truck is also a truck-state change. Repeated attempts on the same truck with the same bundle counts remain blocked after the cooldown. Switching away and back does not change the current load signature and does not permit another repeated attempt.
 Game state controls:
-Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and starts timers.
+Start: Begins a new run (0 score, 100 HP, Wave 1), fills the bay with three trucks, and starts timers.
 Pause / Resume: Freezes truck arrival timers, truck patience timers, departure and feedback animations, the 500 ms Ship Truck cooldown, and active visual effects while preserving current loads and HP until resumed.
-Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start while keeping saved high scores in localStorage.
+Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start, immediately fills the bay with three trucks, and keeps saved high scores in localStorage.
 ## Calculations
 **Order generation (always solvable):** Orders require one material in Waves 1-3, two materials in Waves 4-6, and all three materials from Wave 7 onward. The total bundle budget remains 2 + floor((Wave - 1) / 2), up to 6 bundles per order; each required material gets at least one bundle, and remaining bundles are distributed among the required materials. Each material's target is the sum of its generated bundles, rerolled when the sum exceeds its wave target cap, so every requirement can be built exactly. Target caps increase with waves to keep mental addition readable:
 
@@ -183,7 +183,7 @@ V9
 
 Arrival and full bay
 
-Confirm the first truck appears immediately. Fill all three slots as the spawn interval expires, then ship or time out one truck.
+Confirm all three trucks appear immediately at Start or Play Again. Wait for the first spawn interval while the bay is full, then ship or time out one truck.
 
 No fourth truck appears while full. The spawn timer retries at the next interval and a new truck appears when there is space. A successful spawn resets the interval. After an exact shipment, the vacated slot remains open for one full current-wave spawn interval.
 
@@ -193,7 +193,7 @@ Pause, resume, and restart
 
 Pause while trucks have partial loads, timers, feedback animations, and the 500 ms cooldown are active; wait; resume. Then restart during a run.
 
-During pause, patience, arrivals, departure and feedback animations, visual pulses, and the 500 ms cooldown freeze; loads and HP remain. Resume continues the remaining timers and animations. Restart clears the old bay and run state, then immediately spawns the first truck with 0 score, 100 HP, Wave 1, initial timers, and no remaining cooldown or animation. Saved high scores remain unchanged.
+During pause, patience, arrivals, departure and feedback animations, visual pulses, and the 500 ms cooldown freeze; loads and HP remain. Resume continues the remaining timers and animations. Restart clears the old bay and run state, then immediately spawns three trucks with 0 score, 100 HP, Wave 1, initial timers, and no remaining cooldown or animation. Saved high scores remain unchanged.
 
 V11
 
@@ -431,11 +431,11 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 **Files or sections**
 - Extend `index.html` with pace- and wave-based spawn and patience timers, timeouts, the three-truck limit, active-truck fallback, Pause/Resume, and Restart.
 - Remove any temporary Stage 2 test-spawn mechanism.
-- Reconcile the restart wording in `spec.md` and its V10 expectation: **restart clears the old bay and state, then immediately spawns the first truck**, consistent with the new-run rule.
+- Reconcile the restart wording in `spec.md` and its V10 expectation: **restart clears the old bay and state, then immediately fills all three slots**, consistent with the new-run rule.
 - Update the applicable prompt log.
 
 **Manual validation**
-- Start and restart runs in both pace modes; verify the first truck appears immediately with reset score, HP, wave, and timers.
+- Start and restart runs in both pace modes; verify three trucks appear immediately with reset score, HP, wave, and timers.
 - Fill the bay, verify the three-truck limit and retry interval, and test active and non-active timeouts.
 - Pause with loaded trucks and verify timers, cooldown, and animations freeze and resume.
 - Check wave-dependent timer formulas and shipment/timeout/spawn races.

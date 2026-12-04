@@ -114,3 +114,13 @@
 - **Summary:** Shortened starting patience, increased wave-based patience decay, added multi-material orders from later waves, fixed focus-related scrolling, kept a completed bay slot open for a full spawn interval, and fixed same-tick timeout inputs.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; all 33 embedded checks passed. Browser checks verified multi-material order display/loading, automatic scoring/departure and spawn reset, scroll preservation, the timeout race guard, and the 360 px mobile layout. Physical-device, long-session, and assistive-technology cases remain unverified.
+
+## 2026-12-03 18:01:12 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  when the game starts, start it off with 3 trucks, then continue as normal. the start is too slow
+  ```
+- **Summary:** Changed new runs, restarts, and Play Again to fill all three truck bays immediately, then continue using the existing wave-based spawn interval.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; all 34 embedded checks passed. Browser checks confirmed three trucks start with full patience timers, the spawn interval remains unchanged, and a full bay does not receive a fourth truck.
