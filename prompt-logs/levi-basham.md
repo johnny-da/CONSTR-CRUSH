@@ -179,3 +179,24 @@
 - **Summary:** Removed obsolete in-game controls and extra visible status copy, renamed Selected pace to Game mode, added Rush Hour pacing, unbounded off-screen truck queueing, named trucks, pause-only run controls, and red ticket urgency with timeout bursts. Updated the specification and kept live announcements accessible while visually hiding them.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; all 40 embedded checks passed. Browser checks verified the three named Rush Hour trucks and timers, queued arrivals, pause controls, hidden status presentation, ticket timeout bursts, and the 360 px layout.
+
+## 2026-12-03 21:38:03 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  get rid of the instructions at the bottom of the game play page.
+  add a button on starting menu to show the instructions
+  ```
+- **Summary:** Removed the gameplay-bottom instruction paragraph and moved its loading, removal, and keyboard guidance into a title-screen instructions panel controlled by an accessible Show/Hide button. Updated the guide and validation case V33.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; all 40 embedded checks passed. Browser checks verified the panel starts hidden, toggles with click and keyboard while keeping `aria-expanded` synchronized, and is absent from gameplay.
+
+## 2026-12-03 21:39:48 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  also center the names of the people on the orders
+  ```
+- **Summary:** Centered the named-truck selection labels and updated the specification.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; browser validation confirmed centered text alignment for the named-truck buttons.

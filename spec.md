@@ -78,14 +78,14 @@ Each exact shipment and timeout counts once toward this calculation. Results are
 - **Timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and the truck drives off angry. As patience falls, the beige order ticket progressively turns red; at timeout, it bursts into animated pieces before disappearing.
 - **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket listing every required material, target, and unit.
 - **Order overview:** A distinct, prominent box directly above the truck-order section displays score, life, next-truck countdown with a patience-style remaining-time bar, and wave, in that order. The bar's accessible value tracks the countdown.
-- **Truck selection and load display:** The three visible truck buttons show first names; active selection is indicated by the existing blue treatment and `aria-pressed` state, while inactive buttons remain yellow. The line heading reports the total queued trucks. Additional trucks wait off-screen and slide into visible spots in arrival order. The order ticket shows required target quantities and units, and the bed shows loaded bundles as material-coded chips. Do not show a textual loaded-total summary or wrong-material count in the bed.
+- **Truck selection and load display:** The three visible truck buttons show centered first names; active selection is indicated by the existing blue treatment and `aria-pressed` state, while inactive buttons remain yellow. The line heading reports the total queued trucks. Additional trucks wait off-screen and slide into visible spots in arrival order. The order ticket shows required target quantities and units, and the bed shows loaded bundles as material-coded chips. Do not show a textual loaded-total summary or wrong-material count in the bed.
 - **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line. Worst mistake is the largest quantity Error % among timeouts; an empty truck is 100% error for this statistic.
 - **Sound:** Short honk and ding effects are generated in code. No audio files are used. Mute is available only in the pause menu during a run.
 - **Animation timing:** Ordinary feedback animations must last no more than 1 second. The final lethal truck animation may last up to 5 seconds, but the game ends and the game-over summary is shown after that animation completes. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
 - **Wave-up animation:** On each wave increase, the wave number grows to 4 times its normal size in gold, then shrinks to its normal black appearance over 3 seconds. Reduced-motion mode suppresses the animation.
 ## Screens
-**Title screen:** Cartoony yard background with the title centered, followed by a smaller subtitle centered directly underneath it. The title and subtitle use red text and a heavy block font. The title screen includes a 3-step visual "How to Play," Relaxed / Standard / Rush Hour mode toggle, high score, and a Start Shift button. Mode can be changed only on the title screen; it cannot be changed during gameplay or from the pause overlay.
-2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with three visible named trucks, each with an order ticket and patience bar; any additional queue waits off-screen and slides into view as slots open. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). The only active-play control is Pause; exact orders ship automatically and loaded chips can be removed individually.
+**Title screen:** Cartoony yard background with the title centered, followed by a smaller subtitle centered directly underneath it. The title and subtitle use red text and a heavy block font. The title screen includes a "Show instructions" button that reveals a 3-step visual "How to Play" guide and material-loading controls, a Relaxed / Standard / Rush Hour mode toggle, high score, and a Start Shift button. Mode can be changed only on the title screen; it cannot be changed during gameplay or from the pause overlay.
+2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with three visible named trucks, each with an order ticket and patience bar; any additional queue waits off-screen and slides into view as slots open. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). The only active-play control is Pause; exact orders ship automatically and loaded chips can be removed individually. Do not display an instruction paragraph at the bottom.
 3. **Pause overlay:** Dims the game and shows Resume, Restart, Mute sound, and Return to title. Timers and animations freeze.
 4. **Game over screen:** Final stats (see Outputs), high score, and a Play Again button that returns to gameplay, plus a link back to the title screen.
 ## Out of scope
@@ -351,7 +351,7 @@ Truck HUD and status-text cleanup
 
 Start a run and inspect the order overview and each named truck card. Observe the next-truck countdown and bar as time elapses, after the line empties, after a truck spawns, and after pause/resume. Load both matching and wrong-material bundles, then select another named truck.
 
-The overview order is Score, Life, Next truck, Wave. No generated status text appears between Game mode and the white stats box; status announcements remain available to assistive technology. The next-truck bar drains consistently with the displayed countdown and reflects the halved remaining countdown when the entire line empties without resetting its full-interval baseline. Buttons show names instead of truck numbers; active/inactive blue/yellow styles and `aria-pressed` state remain correct. The truck bed shows loaded chips without a red wrong-material count or "Loaded: ..." summary.
+The overview order is Score, Life, Next truck, Wave. No generated status text appears between Game mode and the white stats box; status announcements remain available to assistive technology. The next-truck bar drains consistently with the displayed countdown and reflects the halved remaining countdown when the entire line empties without resetting its full-interval baseline. Buttons show centered names instead of truck numbers; active/inactive blue/yellow styles and `aria-pressed` state remain correct. The truck bed shows loaded chips without a red wrong-material count or "Loaded: ..." summary.
 
 V30
 
@@ -377,6 +377,14 @@ In Rush Hour, watch a visible order ticket at full patience, near half patience,
 
 The beige ticket progressively shifts red as patience falls. At timeout it bursts into separate animated pieces while the truck exits angrily; reduced motion suppresses the nonessential burst while preserving the timeout result and readable status.
 
+V33
+
+On-demand title instructions
+
+Open the title screen and inspect the instruction control. Activate it, inspect the guide and loading/removal directions, then activate it again. Start a game and inspect the bottom of the gameplay screen.
+
+The guide is collapsed initially. The button reveals and hides it, updates its Show/Hide label and `aria-expanded` value, and the guide includes exact-load, bundle-removal, and keyboard-loading directions. No instruction paragraph appears at the bottom of gameplay.
+
 Release evidence
 
 For each case, record pass/fail, browser/device and viewport, mode, relevant setup values, observed result, and a screenshot or short screen recording for visual or interaction checks. Log any mismatch with the case ID and steps to reproduce. Do not mark the build validated until all required cases pass and failures are corrected or documented as intentional specification changes. Manual playtests should also review pace balance, score progression, and local-storage failure behavior as described in Design review.
@@ -391,6 +399,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 - Verify the title layout, 44 px touch targets, truck bay sizing, ordinary animations at or below 1 second, final lethal animation at or below 5 seconds, and focus announcements.
 - Verify life-bar color/pulse boundaries, patience-bar color boundaries, blank/zero/negative fixture handling, and large safe-integer calculations without overflow.
 - Verify off-screen queue growth, queued patience start, pause-only controls, and the order-ticket urgency/burst behavior.
+- Verify title instructions reveal and hide on demand, remain keyboard accessible, and are absent from the gameplay screen.
 
 ## Build validation results
 - **V28 — negative patience:** Initially failed because a negative patience fixture could advance timers and affect HP. Fixed by rejecting non-finite or negative truck patience before timer state advances, with a regression check confirming rejection leaves run state unchanged. The check passed afterward.
@@ -417,6 +426,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 
 **Manual validation**
 - Open the page directly and verify the title layout, guide, and all three mode choices.
+- Verify the instructions button reveals/hides the guide and that gameplay has no instruction paragraph at the bottom.
 - Check desktop and 360 px layouts for readable, unclipped controls.
 - Confirm Start enters the gameplay shell and pace cannot be changed there.
 
@@ -483,7 +493,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 - Reach game over by repeated timeouts; verify final statistics and that no further events are counted during lethal feedback.
 - Test high scores across reloads, invalid saved values, and unavailable storage.
 - Check animations, pause-menu mute, reduced motion, keyboard navigation, announcements, touch targets, and 360 px layout.
-- Run the expanded console checks and the applicable manual cases V8–V32, including boundary and rapid-input tests.
+- Run the expanded console checks and the applicable manual cases V8–V33, including boundary and rapid-input tests.
 
 ### Stage 6 — Documentation and deployment
 
@@ -495,7 +505,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 - Add the screenshot files and update the applicable prompt log.
 
 **Manual validation**
-- Rerun **all V1–V32** against the finished build and record the spec's required evidence; do not mark the release validated while cases fail.
+- Rerun **all V1–V33** against the finished build and record the spec's required evidence; do not mark the release validated while cases fail.
 - Review the README's screenshots, links, resources, and contribution reports with the team.
 - Open the live GitHub Pages URL and verify the deployed version loads and plays correctly, including persistence, responsive layout, and input controls. Investigate and fix any bugs found before declaring the release complete.
 
