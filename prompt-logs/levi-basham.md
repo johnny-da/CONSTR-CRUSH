@@ -162,3 +162,20 @@
 - **Summary:** Removed the red wrong-material count and loaded-total line from each truck card, removed the visible Active/Select button suffixes while preserving selection styling and accessibility state, swapped the wave and next-truck positions, and added a patience-style spawn countdown bar with accessible remaining-time text.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; all 37 embedded checks passed. Browser checks confirmed the HUD order, synchronized timer text/bar progression, blue/yellow selection with `aria-pressed`, absence of removed text, and no horizontal overflow at 360 px.
+
+## 2026-12-03 21:03:36 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  get rid of the clear truck and ship truck buttons on the bottom. they do nothing now.
+  get rid of the text that generates above the white box that contains the highscore and such. the text above that box and below the selected pace wording should be gone.
+  also change out selected pace for game mode.
+  Make another pace that is called rush hour. make it faster than standard by reducing start time and reducing patience timer and new truck timer. if there are more than 3 trucks that end up getting lined up, allow them to stack up off screen and slide in.
+  get rid of the Truck 1 of 3 thing on top and instead put names of males on them. for example John, Bill, or Bob.
+  put mute sound and return to title and restart only available when you pause the game. put it in the pause menu.
+  as the patience bar goes down, make the beige background color of the order go more and more red until it bursts into pieces
+  ```
+- **Clarification:** Patience for queued trucks starts when they become visible.
+- **Summary:** Removed obsolete in-game controls and extra visible status copy, renamed Selected pace to Game mode, added Rush Hour pacing, unbounded off-screen truck queueing, named trucks, pause-only run controls, and red ticket urgency with timeout bursts. Updated the specification and kept live announcements accessible while visually hiding them.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; all 40 embedded checks passed. Browser checks verified the three named Rush Hour trucks and timers, queued arrivals, pause controls, hidden status presentation, ticket timeout bursts, and the 360 px layout.

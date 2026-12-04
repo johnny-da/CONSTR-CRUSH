@@ -183,14 +183,17 @@
     .game-shell { min-height: 320px; }
     .game-shell > h2 { margin: 8px 0; text-align: center; font-size: 1.8rem; }
     .game-shell > p { line-height: 1.55; text-align: center; }
-    .game-toolbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin: 18px 0;
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    .stage-label { margin: 0; font-weight: 900; }
     .run-stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -230,13 +233,6 @@
       100% { color: #000; transform: scale(1); }
     }
     .truck-bay { position: relative; }
-    .yard-status {
-      min-height: 1.5em;
-      margin: 0;
-      color: #4a3a2b;
-      font-size: .9rem;
-      text-align: right;
-    }
     .bay-heading, .yard-heading {
       margin: 22px 0 12px;
       font-size: 1.1rem;
@@ -352,8 +348,19 @@
       margin: 10px 0;
       border: 2px dashed #9b7a4e;
       border-radius: 8px;
-      background: #fffdf6;
+      background: #f6e5c3;
       text-align: center;
+      transition: background-color .15s linear;
+    }
+    .order-shard {
+      position: absolute;
+      z-index: 4;
+      margin: 0;
+      pointer-events: none;
+      animation: order-shatter .7s ease-out forwards;
+    }
+    @keyframes order-shatter {
+      to { opacity: 0; transform: translate(var(--shard-x), var(--shard-y)) rotate(var(--shard-rotate)); }
     }
     .order-ticket p { margin: 0; }
     .order-requirement + .order-requirement { padding-top: 7px; margin-top: 7px; border-top: 1px dashed #d6bd93; }
@@ -420,7 +427,6 @@
     @keyframes bundle-flight {
       to { opacity: .35; transform: translate(var(--flight-x), var(--flight-y)); }
     }
-    .loading-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
     .button.secondary { border-color: #534436; background: #70573d; box-shadow: 0 4px 0 #493923; }
     .button.secondary:hover { background: #5f4933; }
     .loading-note { margin: 12px 0 0; font-size: .82rem; text-align: center; }
@@ -449,8 +455,6 @@
       .step h3 { align-self: end; }
       .pace-option { flex: 1 1 125px; }
       .pace-option span { min-width: 0; }
-      .game-toolbar { align-items: flex-start; flex-direction: column; }
-      .yard-status { text-align: left; }
       .order-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .truck-bay { grid-template-columns: 1fr; }
       .truck-card { padding: 14px; }
@@ -508,13 +512,16 @@
             <input type="radio" name="pace" value="Standard" checked>
             <span>Standard</span>
           </label>
+          <label class="pace-option">
+            <input type="radio" name="pace" value="Rush Hour">
+            <span>Rush Hour</span>
+          </label>
         </div>
-        <p class="pace-help">Relaxed gives you more time. Standard brings a faster rush.</p>
+        <p class="pace-help">Relaxed gives you more time. Standard brings a faster rush. Rush Hour brings the shortest deadlines and most frequent arrivals.</p>
       </fieldset>
 
       <div class="start-area">
         <p class="high-score" id="title-high-score">High score: 0 points</p>
-        <button class="button secondary" id="title-mute-button" type="button" aria-pressed="false">Mute sound</button>
         <button class="button" id="start-button" type="button">Start Shift</button>
       </div>
     </section>
@@ -522,11 +529,8 @@
     <section class="screen game-shell" id="gameplay-screen" aria-labelledby="gameplay-title" hidden>
       <p class="eyebrow">Material yard</p>
       <h2 id="gameplay-title" tabindex="-1">Load the trucks</h2>
-      <p>Selected pace: <strong id="active-pace"></strong></p>
-      <div class="game-toolbar">
-        <p class="stage-label">Timed run</p>
-        <p class="yard-status" id="yard-status" role="status" aria-live="polite"></p>
-      </div>
+      <p>Game mode: <strong id="active-pace"></strong></p>
+      <p class="yard-status visually-hidden" id="yard-status" role="status" aria-live="polite"></p>
       <section class="run-stats" aria-label="Run statistics">
         <p class="run-stat">High score<strong id="game-high-score-stat">0 points</strong></p>
         <p class="run-stat">Streak<strong id="streak-stat">0 orders</strong></p>
@@ -535,8 +539,6 @@
       </section>
       <div class="run-controls">
         <button class="button secondary" id="pause-button" type="button">Pause</button>
-        <button class="button secondary" id="restart-button" type="button">Restart</button>
-        <button class="button secondary" id="game-mute-button" type="button" aria-pressed="false">Mute sound</button>
       </div>
       <section class="order-overview" aria-label="Shift overview">
         <p class="run-stat">Score<strong id="score-stat">0 points</strong></p>
@@ -561,12 +563,7 @@
         <h3 class="yard-heading" id="yard-heading">Material bundles</h3>
         <div class="material-stacks" id="material-stacks"></div>
       </section>
-      <div class="loading-controls">
-        <button class="button secondary" id="clear-truck-button" type="button" data-focus-key="clear-truck">Clear Truck</button>
-        <button class="button" id="ship-truck-button" type="button" data-focus-key="ship-truck">Ship Truck</button>
-      </div>
-      <p class="loading-note">Exact loads ship automatically for points. Ship a short, overfilled, or mixed-material load to submit it and take the penalty. Keyboard: focus a bundle and press Enter or Space to load it into the active truck.</p>
-      <button class="button" id="return-button" type="button">Return to title</button>
+      <p class="loading-note">Exact loads ship automatically for points. Click a loaded bundle to remove it, or drag it to its matching stock pile. Keyboard: focus a bundle and press Enter or Space to load it into the active truck.</p>
     </section>
 
     <section class="screen game-shell" id="pause-screen" aria-labelledby="pause-title" hidden>
@@ -577,6 +574,7 @@
         <button class="button" id="resume-button" type="button">Resume</button>
         <button class="button secondary" id="pause-restart-button" type="button">Restart</button>
         <button class="button secondary" id="pause-mute-button" type="button" aria-pressed="false">Mute sound</button>
+        <button class="button secondary" id="pause-return-button" type="button">Return to title</button>
       </div>
     </section>
     <section class="screen" id="game-over-screen" aria-label="Game over" hidden></section>
@@ -594,6 +592,8 @@
       { id: "concrete", name: "Concrete", unit: "bags", bundles: [50, 20, 10, 5, 1], cap: [150, 300, 300, 300] },
       { id: "rebar", name: "Steel Rebar", unit: "ft", bundles: [20, 10, 5, 2, 1], cap: [40, 80, 120, 120] }
     ];
+    const truckNames = ["John", "Bill", "Bob", "Mike", "David", "James", "Chris", "Steve", "Mark", "Paul"];
+    const visibleTruckLimit = 3;
     const paceTimerSettings = {
       Relaxed: {
         patience: { start: 30, reduction: .1, floor: 12 },
@@ -602,6 +602,10 @@
       Standard: {
         patience: { start: 20, reduction: .15, floor: 8 },
         spawn: { start: 12, reduction: .1, floor: 5 }
+      },
+      "Rush Hour": {
+        patience: { start: 14, reduction: .2, floor: 5 },
+        spawn: { start: 9, reduction: .15, floor: 3 }
       }
     };
     const state = {
@@ -648,6 +652,7 @@
     const startButton = document.getElementById("start-button");
     const gameplayTitle = document.getElementById("gameplay-title");
     const truckBay = document.getElementById("truck-bay");
+    const bayHeading = document.getElementById("bay-heading");
     const materialStacks = document.getElementById("material-stacks");
     const yardStatus = document.getElementById("yard-status");
     const scoreStat = document.getElementById("score-stat");
@@ -662,14 +667,15 @@
     waveStat.addEventListener("animationend", (event) => {
       if (event.animationName === "wave-level-up") waveStat.classList.remove("is-wave-advancing");
     });
-    const shipButton = document.getElementById("ship-truck-button");
     const lifeBar = document.getElementById("life-bar");
     const lifeBarFill = document.getElementById("life-bar-fill");
     const muteButtons = [
-      document.getElementById("title-mute-button"),
-      document.getElementById("game-mute-button"),
       document.getElementById("pause-mute-button")
     ];
+
+    function visibleTrucks(gameState = state) {
+      return gameState.trucks.slice(0, visibleTruckLimit);
+    }
 
     function showScreen(name) {
       state.screen = name;
@@ -890,6 +896,13 @@
       if (!card) return null;
       const bayBounds = truckBay.getBoundingClientRect();
       const cardBounds = card.getBoundingClientRect();
+      const ticket = card.querySelector(".order-ticket");
+      const ticketBounds = ticket?.getBoundingClientRect();
+      const ticketElement = ticket?.cloneNode(true) ?? null;
+      if (ticketElement) {
+        ticketElement.setAttribute("aria-hidden", "true");
+        ticketElement.inert = true;
+      }
       const ghost = card.cloneNode(true);
       ghost.className = "truck-card truck-ghost";
       ghost.setAttribute("aria-hidden", "true");
@@ -900,7 +913,12 @@
         left: cardBounds.left - bayBounds.left,
         top: cardBounds.top - bayBounds.top,
         width: cardBounds.width,
-        height: cardBounds.height
+        height: cardBounds.height,
+        ticketElement,
+        ticketLeft: ticketBounds ? ticketBounds.left - bayBounds.left : 0,
+        ticketTop: ticketBounds ? ticketBounds.top - bayBounds.top : 0,
+        ticketWidth: ticketBounds?.width ?? 0,
+        ticketHeight: ticketBounds?.height ?? 0
       };
     }
 
@@ -948,6 +966,7 @@
     function animateTruckExit(snapshot, mood, popupText) {
       if (!snapshot || prefersReducedMotion()) return;
       const { element, left, top, width, height } = snapshot;
+      if (mood === "angry") element.querySelector(".order-ticket")?.remove();
       Object.assign(element.style, {
         position: "absolute",
         left: `${left}px`,
@@ -962,6 +981,36 @@
       element.addEventListener("animationend", (event) => {
         if (event.animationName === "truck-drive-off" || event.animationName === "truck-angry-exit") element.remove();
       });
+    }
+
+    function animateOrderBurst(snapshot) {
+      if (!snapshot?.ticketElement || prefersReducedMotion()) return;
+      const shards = [
+        ["polygon(0 0, 42% 0, 36% 48%, 0 43%)", -24, -32, -18],
+        ["polygon(42% 0, 68% 0, 64% 48%, 36% 48%)", 4, -40, 12],
+        ["polygon(68% 0, 100% 0, 100% 43%, 64% 48%)", 30, -28, 22],
+        ["polygon(0 43%, 36% 48%, 42% 100%, 0 100%)", -32, 24, 16],
+        ["polygon(36% 48%, 64% 48%, 68% 100%, 42% 100%)", 3, 36, -14],
+        ["polygon(64% 48%, 100% 43%, 100% 100%, 68% 100%)", 34, 20, -20]
+      ];
+      for (const [clipPath, x, y, rotate] of shards) {
+        const piece = snapshot.ticketElement.cloneNode(true);
+        piece.classList.add("order-shard");
+        piece.setAttribute("aria-hidden", "true");
+        piece.inert = true;
+        Object.assign(piece.style, {
+          left: `${snapshot.ticketLeft}px`,
+          top: `${snapshot.ticketTop}px`,
+          width: `${snapshot.ticketWidth}px`,
+          height: `${snapshot.ticketHeight}px`,
+          clipPath
+        });
+        piece.style.setProperty("--shard-x", `${x}px`);
+        piece.style.setProperty("--shard-y", `${y}px`);
+        piece.style.setProperty("--shard-rotate", `${rotate}deg`);
+        piece.addEventListener("animationend", () => piece.remove(), { once: true });
+        truckBay.append(piece);
+      }
     }
 
     function showTruckReaction(truckId, mood, popupText) {
@@ -1235,8 +1284,10 @@
 
     function createWaitingTruck(gameState, random = Math.random) {
       const patienceDurationMs = calculatePatienceDurationMs(gameState.activePace, gameState.wave);
+      const truckNumber = gameState.nextTruckId++;
       return {
-        id: `truck-${gameState.nextTruckId++}`,
+        id: `truck-${truckNumber}`,
+        name: truckNames[(truckNumber - 1) % truckNames.length],
         order: createOrder(undefined, gameState.wave, random),
         bundles: [],
         patienceDurationMs,
@@ -1245,7 +1296,7 @@
     }
 
     function spawnTruck(gameState = state, random = Math.random) {
-      if (gameState.gameOver || gameState.trucks.length >= 3) return false;
+      if (gameState.gameOver) return false;
       const truck = createWaitingTruck(gameState, random);
       gameState.trucks.push(truck);
       if (!gameState.activeTruckId || !gameState.trucks.some((waitingTruck) => waitingTruck.id === gameState.activeTruckId)) {
@@ -1257,7 +1308,7 @@
     }
 
     function spawnInitialTruckBay(gameState) {
-      while (gameState.trucks.length < 3) {
+      while (gameState.trucks.length < visibleTruckLimit) {
         if (!spawnTruck(gameState)) {
           throw new Error("Could not fill the initial truck bay.");
         }
@@ -1290,7 +1341,13 @@
         gameState.activeTruckId = gameState.trucks[0]?.id ?? null;
       }
       gameState.gameOver = gameState.hp <= 0;
-      return { truckId: truck.id, hp: gameState.hp, errorPercent, gameOver: gameState.gameOver };
+      return {
+        truckId: truck.id,
+        truckName: truck.name ?? "Truck",
+        hp: gameState.hp,
+        errorPercent,
+        gameOver: gameState.gameOver
+      };
     }
 
     function advanceRunTimers(gameState, elapsedMs, random = Math.random) {
@@ -1311,7 +1368,7 @@
       gameState.runTimeMs = runTimeMs;
 
       const timeouts = [];
-      for (const truck of [...gameState.trucks]) {
+      for (const truck of [...visibleTrucks(gameState)]) {
         truck.patienceRemainingMs = Math.max(0, truck.patienceRemainingMs - elapsedMs);
         if (truck.patienceRemainingMs === 0) {
           const timeout = handleTruckTimeout(gameState, truck);
@@ -1324,12 +1381,8 @@
       gameState.spawnRemainingMs = Math.max(0, gameState.spawnRemainingMs - elapsedMs);
       halveSpawnCountdownWhenBayEmpties(gameState, previousTruckCount);
       if (gameState.spawnRemainingMs > 0) return { timeouts, spawned: false };
-      if (gameState.trucks.length >= 3) {
-        gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
-        gameState.spawnDurationMs = gameState.spawnRemainingMs;
-        return { timeouts, spawned: false };
-      }
-      return { timeouts, spawned: spawnTruck(gameState, random) };
+      const spawned = spawnTruck(gameState, random);
+      return { timeouts, spawned, queued: spawned && gameState.trucks.length > visibleTruckLimit };
     }
 
     function createShipmentSignature(truck, totals) {
@@ -1436,8 +1489,6 @@
       streakStat.textContent = `${state.streak} ${state.streak === 1 ? "order" : "orders"}`;
       ordersStat.textContent = `${state.ordersCompleted} ${state.ordersCompleted === 1 ? "order" : "orders"}`;
       accuracyStat.textContent = `${calculateAccuracyPercent(state.exactShipments, state.acceptedBadSubmissions, state.timeouts)}%`;
-      document.getElementById("clear-truck-button").disabled = state.gameOver;
-      shipButton.disabled = state.gameOver || !activeTruck();
       document.getElementById("pause-button").disabled = state.gameOver;
       updateTimerDisplays();
     }
@@ -1532,7 +1583,6 @@
       if (!stockButton) return;
       const sourceElement = state.dragSource;
       const sourceRect = state.dragOriginRect;
-      const truckNumber = state.trucks.indexOf(truck) + 1;
       state.acceptedDrop = true;
       truck.bundles = truck.bundles.filter((loadedBundle) => loadedBundle.id !== bundle.id);
       state.selectedBundleId = null;
@@ -1543,7 +1593,7 @@
       );
       if (destination) animateBundleFlight(sourceElement, sourceRect, destination.getBoundingClientRect());
       if (!completed) {
-        announce(`Removed ${formatQuantity(bundle.size, material.unit)} ${material.name} from truck ${truckNumber}.`);
+        announce(`Removed ${formatQuantity(bundle.size, material.unit)} ${material.name} from ${truck.name}'s load.`);
       }
     }
 
@@ -1552,7 +1602,8 @@
         Array.from(truckBay.querySelectorAll("[data-truck-id]"), (card) => card.dataset.truckId)
       );
       truckBay.replaceChildren();
-      for (const [index, truck] of state.trucks.entries()) {
+      bayHeading.textContent = `${state.trucks.length} ${state.trucks.length === 1 ? "truck" : "trucks"} in line`;
+      for (const truck of visibleTrucks()) {
         const orderMaterials = truck.order.requirements.map((requirement) => ({
           ...requirement,
           material: materialDefinitions.find((item) => item.id === requirement.materialId)
@@ -1563,7 +1614,7 @@
         if (!existingTruckIds.has(truck.id)) card.classList.add("truck-entering");
         card.setAttribute(
           "aria-label",
-          `Truck ${index + 1} of 3, order for ${orderMaterials.map(({ material }) => material.name).join(" and ")}`
+          `${truck.name}'s order for ${orderMaterials.map(({ material }) => material.name).join(" and ")}`
         );
 
         const select = document.createElement("button");
@@ -1572,10 +1623,11 @@
         select.dataset.focusKey = `truck-${truck.id}`;
         select.disabled = state.gameOver;
         select.setAttribute("aria-pressed", String(truck.id === state.activeTruckId));
-        select.textContent = `Truck ${index + 1} of 3`;
+        select.textContent = truck.name;
 
         const ticket = document.createElement("div");
         ticket.className = "order-ticket";
+        ticket.dataset.orderTicketId = truck.id;
         const orderLabel = document.createElement("p");
         orderLabel.textContent = "Order";
         ticket.append(orderLabel);
@@ -1604,7 +1656,7 @@
         const patienceTrack = document.createElement("div");
         patienceTrack.className = "patience-track";
         patienceTrack.setAttribute("role", "meter");
-        patienceTrack.setAttribute("aria-label", `Truck ${index + 1} patience`);
+        patienceTrack.setAttribute("aria-label", `${truck.name} patience`);
         patienceTrack.setAttribute("aria-valuemin", "0");
         patienceTrack.setAttribute("aria-valuemax", "100");
         patienceTrack.dataset.patienceTruckId = truck.id;
@@ -1617,7 +1669,7 @@
         bed.className = "truck-bed";
         bed.dataset.dropTruckId = truck.id;
         bed.setAttribute("role", "group");
-        bed.setAttribute("aria-label", `Truck ${index + 1} load; drop bundles here`);
+        bed.setAttribute("aria-label", `${truck.name}'s load; drop bundles here`);
         const chips = document.createElement("div");
         chips.className = "loaded-chips";
         for (const bundle of truck.bundles) {
@@ -1629,7 +1681,7 @@
           chip.disabled = state.gameOver;
           chip.draggable = true;
           chip.textContent = formatQuantity(bundle.size, bundleMaterial.unit);
-          chip.setAttribute("aria-label", `Remove ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}`);
+          chip.setAttribute("aria-label", `Remove ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from ${truck.name}'s load`);
           chip.addEventListener("click", (event) => {
             event.stopPropagation();
             if (state.suppressBundleClick) {
@@ -1640,7 +1692,7 @@
             truck.bundles = truck.bundles.filter((item) => item.id !== bundle.id);
             renderGame(`truck-${truck.id}`);
             if (tryAutoShipExactLoad(truck)) return;
-            announce(`Removed ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}.`);
+            announce(`Removed ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from ${truck.name}'s load.`);
           });
           chip.addEventListener("dragstart", (event) => {
             beginBundleDrag(event, chip, `loaded:${truck.id}:${bundle.id}`);
@@ -1661,13 +1713,13 @@
             const definition = findBundleDefinition(state.selectedBundleId);
             if (definition) {
               state.activeTruckId = truck.id;
-              addBundle(truck, definition, `Loaded ${definition.size} ${definition.material.unit} ${definition.material.name} into truck ${index + 1}.`);
+              addBundle(truck, definition, `Loaded ${definition.size} ${definition.material.unit} ${definition.material.name} into ${truck.name}'s truck.`);
               return;
             }
           }
           state.activeTruckId = truck.id;
           renderGame(`truck-${truck.id}`);
-          announce(`Truck ${index + 1} of 3 is active.`);
+          announce(`${truck.name} is active.`);
         });
         card.addEventListener("dragover", (event) => event.preventDefault());
         card.addEventListener("drop", (event) => handleDrop(event, truck));
@@ -1743,6 +1795,12 @@
         const percentage = truck.patienceDurationMs > 0
           ? Math.max(0, Math.min(100, truck.patienceRemainingMs / truck.patienceDurationMs * 100))
           : 0;
+        const danger = 1 - percentage / 100;
+        const ticketColor = [246, 229, 195].map((base, index) =>
+          Math.round(base + ([189, 48, 40][index] - base) * danger)
+        );
+        const ticket = truckBay.querySelector(`[data-order-ticket-id="${CSS.escape(truck.id)}"]`);
+        if (ticket) ticket.style.backgroundColor = `rgb(${ticketColor.join(", ")})`;
         const fill = track.firstElementChild;
         fill.style.width = `${percentage}%`;
         fill.classList.toggle("is-warning", percentage <= 60 && percentage > 30);
@@ -1811,7 +1869,7 @@
       const accepted = addBundle(
         truck,
         definition,
-        `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into truck ${state.trucks.indexOf(truck) + 1}.`
+        `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into ${truck.name}'s truck.`
       );
       if (accepted) state.acceptedDrop = true;
     }
@@ -2074,11 +2132,17 @@
       check("Pace and wave timer formulas honor starts, reductions, and floors",
         calculateWaveTimerSeconds("patience", "Relaxed", 1) === 30 &&
         calculateWaveTimerSeconds("patience", "Standard", 1) === 20 &&
+        calculateWaveTimerSeconds("patience", "Rush Hour", 1) === 14 &&
         calculateWaveTimerSeconds("patience", "Relaxed", 2) === 27 &&
         calculateWaveTimerSeconds("patience", "Standard", 2) === 17 &&
+        Math.abs(calculateWaveTimerSeconds("patience", "Rush Hour", 2) - 11.2) < .001 &&
         calculateWaveTimerSeconds("patience", "Relaxed", 100) === 12 &&
         calculateWaveTimerSeconds("patience", "Standard", 100) === 8 &&
-        calculateWaveTimerSeconds("spawn", "Standard", 100) === 5);
+        calculateWaveTimerSeconds("patience", "Rush Hour", 100) === 5 &&
+        calculateWaveTimerSeconds("spawn", "Standard", 100) === 5 &&
+        calculateWaveTimerSeconds("spawn", "Rush Hour", 1) === 9 &&
+        Math.abs(calculateWaveTimerSeconds("spawn", "Rush Hour", 2) - 7.65) < .001 &&
+        calculateWaveTimerSeconds("spawn", "Rush Hour", 100) === 3);
       const expiredTruck = {
         id: "expired",
         order: { requirements: [{ materialId: "lumber", target: 10 }] },
@@ -2166,15 +2230,28 @@
         spawnRemainingMs: 1000,
         spawnDurationMs: 12000
       });
-      const fullBayAdvance = advanceRunTimers(fullBayState, 1000);
-      const retryInterval = fullBayState.spawnRemainingMs;
+      const queuedArrival = advanceRunTimers(fullBayState, 1000, () => .2);
+      const queueLengthAfterFirstArrival = fullBayState.trucks.length;
+      const firstQueuedPatience = fullBayState.trucks[3]?.patienceRemainingMs;
+      const nextQueuedArrival = advanceRunTimers(fullBayState, 12000, () => .2);
+      const queueLengthAfterSecondArrival = fullBayState.trucks.length;
+      const queuedPatienceWhileHidden = fullBayState.trucks[3]?.patienceRemainingMs;
       fullBayState.trucks.shift();
-      const retryAdvance = advanceRunTimers(fullBayState, retryInterval, () => .2);
-      check("Full bays retry at an interval and spawn only when a slot opens",
-        !fullBayAdvance.spawned &&
-        retryInterval === 12000 &&
-        retryAdvance.spawned &&
-        fullBayState.trucks.length === 3 &&
+      advanceRunTimers(fullBayState, 1000, () => .2);
+      check("Spawn intervals keep adding trucks beyond the three visible spots",
+        queuedArrival.spawned &&
+        queuedArrival.queued &&
+        nextQueuedArrival.spawned &&
+        nextQueuedArrival.queued &&
+        queueLengthAfterFirstArrival === 4 &&
+        queueLengthAfterSecondArrival === 5);
+      check("Off-screen trucks keep full patience and start it when they slide into view",
+        firstQueuedPatience === 20000 &&
+        queuedPatienceWhileHidden === 20000 &&
+        fullBayState.trucks[2].id === "truck-4" &&
+        fullBayState.trucks[2].patienceRemainingMs === 19000);
+      check("Queued arrivals preserve the visible truck selection and reset their spawn interval",
+        fullBayState.trucks.length === 4 &&
         fullBayState.spawnDurationMs === 12000 &&
         fullBayState.activeTruckId === "bay-b");
       const initialBayState = createValidationState();
@@ -2190,15 +2267,22 @@
         initialSpawnInterval,
         () => .2
       );
-      check("New runs fill all three bays and wait for the regular spawn interval",
+      check("New runs fill three bays before adding arrivals to the off-screen queue",
         initialTruckCount === 3 &&
         initialActiveTruckId === initialBayState.trucks[0].id &&
         initialPatienceIsFull &&
-        !initialBayAdvance.spawned &&
-        initialBayState.trucks.length === 3 &&
+        initialBayAdvance.spawned &&
+        initialBayAdvance.queued &&
+        initialBayState.trucks.length === 4 &&
         initialBayState.spawnRemainingMs === initialSpawnInterval &&
         initialBayState.spawnDurationMs === initialSpawnInterval &&
         initialSpawnInterval === calculateSpawnIntervalMs("Standard", 1));
+      const rushHourBayState = createValidationState({ activePace: "Rush Hour" });
+      spawnInitialTruckBay(rushHourBayState);
+      check("Rush Hour starts with three named trucks and its shorter timers",
+        rushHourBayState.trucks.map((truck) => truck.name).join(",") === "John,Bill,Bob" &&
+        rushHourBayState.trucks.every((truck) => truck.patienceDurationMs === 14000) &&
+        rushHourBayState.spawnRemainingMs === 9000);
       const pausedState = createValidationState({
         isPaused: true,
         runTimeMs: 500,
@@ -2382,7 +2466,7 @@
 
     function processRunTimerTick(elapsedMs) {
       const expiredTruckVisuals = new Map(
-        state.trucks
+        visibleTrucks()
           .filter((truck) => !truck.isDeparting && truck.patienceRemainingMs <= elapsedMs)
           .map((truck) => [truck.id, captureTruckVisual(truck.id)])
       );
@@ -2390,12 +2474,16 @@
       if (result.timeouts.length || result.spawned) {
         renderGame();
         const messages = result.timeouts.map((timeout) => {
-          animateTruckExit(expiredTruckVisuals.get(timeout.truckId), "angry", "-30 HP");
+          const visual = expiredTruckVisuals.get(timeout.truckId);
+          animateTruckExit(visual, "angry", "-30 HP");
+          animateOrderBurst(visual);
           playSound("honk");
-          return `Truck timed out with ${timeout.errorPercent.toFixed(1)}% quantity error. Damage: 30 HP. Life: ${timeout.hp} HP.`;
+          return `${timeout.truckName} timed out with ${timeout.errorPercent.toFixed(1)}% quantity error. Damage: 30 HP. Life: ${timeout.hp} HP.`;
         });
         if (result.timeouts.length) flashDamage();
-        if (result.spawned) messages.push("A new truck has arrived.");
+        if (result.spawned) {
+          messages.push(result.queued ? "A new truck joined the off-screen line." : "A new truck arrived.");
+        }
         if (state.gameOver) messages.push("HP reached zero; the run has ended.");
         announce(messages.join(" "));
       } else {
@@ -2523,30 +2611,6 @@
 
     window.runSpecValidation = runSpecValidation;
 
-    document.getElementById("clear-truck-button").addEventListener("click", () => {
-      tickRunTimer();
-      if (state.gameOver) {
-        announce("The run has ended. Return to the title to start another run.");
-        return;
-      }
-      if (!canInteractWithTruck()) {
-        announce("Truck controls are briefly unavailable immediately after a timeout.");
-        return;
-      }
-      const truck = activeTruck();
-      if (!truck) {
-        announce("Select a truck before clearing a load.");
-        return;
-      }
-      const removed = truck.bundles.length;
-      truck.bundles = [];
-      state.selectedBundleId = null;
-      renderGame("clear-truck");
-      announce(`Cleared ${removed} ${removed === 1 ? "bundle" : "bundles"} from the active truck.`);
-    });
-
-    shipButton.addEventListener("click", () => handleShipTruck());
-
     startButton.addEventListener("click", () => {
       const selectedPace = document.querySelector('input[name="pace"]:checked');
       startRun(selectedPace.value);
@@ -2554,11 +2618,10 @@
 
     document.getElementById("pause-button").addEventListener("click", pauseRun);
     document.getElementById("resume-button").addEventListener("click", resumeRun);
-    document.getElementById("restart-button").addEventListener("click", () => startRun(state.activePace));
     document.getElementById("pause-restart-button").addEventListener("click", () => startRun(state.activePace));
+    document.getElementById("pause-return-button").addEventListener("click", returnToTitle);
     for (const button of muteButtons) button.addEventListener("click", toggleMute);
 
-    document.getElementById("return-button").addEventListener("click", returnToTitle);
     getHighScore();
     renderHighScore();
     updateMuteControls();
