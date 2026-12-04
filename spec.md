@@ -84,9 +84,9 @@ Each exact shipment and timeout counts once toward this calculation. Results are
 - **Animation timing:** Ordinary feedback animations must last no more than 1 second. The final lethal truck animation may last up to 5 seconds, but the game ends and the game-over summary is shown after that animation completes. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
 - **Wave-up animation:** On each wave increase, the wave number grows to 4 times its normal size in gold, then shrinks to its normal black appearance over 3 seconds. Reduced-motion mode suppresses the animation.
 ## Screens
-**Title screen:** Cartoony yard background with the title centered, followed by a smaller subtitle centered directly underneath it. The title and subtitle use red text and a heavy block font. The title screen includes a "Show instructions" button that reveals a 3-step visual "How to Play" guide and material-loading controls, a Relaxed / Standard / Rush Hour mode toggle, high score, and a Start Shift button. Mode can be changed only on the title screen; it cannot be changed during gameplay or from the pause overlay.
+**Title screen:** Cartoony yard background with the title centered, followed by a smaller subtitle centered directly underneath it. The title and subtitle use red text and a heavy block font. The bottom-right of the title menu has a "Show instructions" button that opens the 3-step visual "How to Play" guide and material-loading controls. The menu also includes a Relaxed / Standard / Rush Hour mode toggle, high score, and a Start Shift button. Mode can be changed only on the title screen; it cannot be changed during gameplay or from the pause overlay.
 2. **Gameplay screen:** Top: life bar, score, wave, streak. Middle: loading bay with three visible named trucks, each with an order ticket and patience bar; any additional queue waits off-screen and slides into view as slots open. Bottom: material yard with color-coded bundle stacks (Lumber, Concrete, Steel). The only active-play control is Pause; exact orders ship automatically and loaded chips can be removed individually. Do not display an instruction paragraph at the bottom.
-3. **Pause overlay:** Dims the game and shows Resume, Restart, Mute sound, and Return to title. Timers and animations freeze.
+3. **Pause overlay:** Dims the game and shows Resume, Restart, Mute sound, Return to title, and Show instructions. The instructions button opens the same guide as the title-menu button. Timers and animations freeze.
 4. **Game over screen:** Final stats (see Outputs), high score, and a Play Again button that returns to gameplay, plus a link back to the title screen.
 ## Out of scope
 - Multiplayer or online leaderboards (high scores are local to the player's browser only)
@@ -381,9 +381,9 @@ V33
 
 On-demand title instructions
 
-Open the title screen and inspect the instruction control. Activate it, inspect the guide and loading/removal directions, then activate it again. Start a game and inspect the bottom of the gameplay screen.
+Open the title screen and inspect the bottom-right instruction control. Activate it, inspect the guide and loading/removal directions, then close it with its button. Start a game, pause, and open and close the same guide using the pause-menu instruction control.
 
-The guide is collapsed initially. The button reveals and hides it, updates its Show/Hide label and `aria-expanded` value, and the guide includes exact-load, bundle-removal, and keyboard-loading directions. No instruction paragraph appears at the bottom of gameplay.
+The title and pause menus both open the same accessible instructions dialog; the title button is at the menu's bottom-right. The dialog closes with its button, leaves game timers paused when opened from Pause, and includes exact-load, bundle-removal, and keyboard-loading directions. No instruction paragraph appears at the bottom of gameplay.
 
 Release evidence
 
@@ -399,7 +399,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 - Verify the title layout, 44 px touch targets, truck bay sizing, ordinary animations at or below 1 second, final lethal animation at or below 5 seconds, and focus announcements.
 - Verify life-bar color/pulse boundaries, patience-bar color boundaries, blank/zero/negative fixture handling, and large safe-integer calculations without overflow.
 - Verify off-screen queue growth, queued patience start, pause-only controls, and the order-ticket urgency/burst behavior.
-- Verify title instructions reveal and hide on demand, remain keyboard accessible, and are absent from the gameplay screen.
+- Verify title and pause instructions open the same keyboard-accessible dialog, with the title button at bottom-right, and are absent from the gameplay screen.
 
 ## Build validation results
 - **V28 — negative patience:** Initially failed because a negative patience fixture could advance timers and affect HP. Fixed by rejecting non-finite or negative truck patience before timer state advances, with a regression check confirming rejection leaves run state unchanged. The check passed afterward.
@@ -426,7 +426,7 @@ For each case, record pass/fail, browser/device and viewport, mode, relevant set
 
 **Manual validation**
 - Open the page directly and verify the title layout, guide, and all three mode choices.
-- Verify the instructions button reveals/hides the guide and that gameplay has no instruction paragraph at the bottom.
+- Verify the bottom-right title button and pause-menu button open the instructions dialog and gameplay has no instruction paragraph at the bottom.
 - Check desktop and 360 px layouts for readable, unclipped controls.
 - Confirm Start enters the gameplay shell and pace cannot be changed there.
 

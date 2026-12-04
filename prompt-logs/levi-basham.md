@@ -200,3 +200,14 @@
 - **Summary:** Centered the named-truck selection labels and updated the specification.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; browser validation confirmed centered text alignment for the named-truck buttons.
+
+## 2026-12-03 21:41:09 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  put the show instructions button in the bottom right of the main menu page and in the pause menu
+  dont forget to add Levi to the commit
+  ```
+- **Summary:** Positioned the title-menu instructions button at the bottom-right, added an instructions button to the pause menu, and made both open the same dialog. Updated the specification and validation case V33.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; all 40 embedded checks passed. Browser checks verified both buttons open/close the dialog, the title button's bottom-right alignment, and the paused timer remains unchanged while instructions are open.
