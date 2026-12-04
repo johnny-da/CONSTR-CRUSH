@@ -201,6 +201,17 @@
       border-radius: 10px;
       background: #fffdf6;
     }
+    .order-overview {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px;
+      margin: 14px 0 18px;
+      border: 3px solid #806342;
+      border-radius: 12px;
+      background: #f6e5c3;
+      box-shadow: 0 4px 0 #c6a06a;
+    }
     .run-stat { margin: 0; text-align: center; font-size: .85rem; font-weight: 700; }
     .run-stat strong { display: block; margin-top: 3px; font-size: 1.05rem; }
     .run-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
@@ -211,6 +222,13 @@
     .life-fill.is-warning { background: #dda72f; --pulse-duration: 1s; animation: life-pulse var(--pulse-duration) ease-in-out infinite; }
     .life-fill.is-critical { background: #bd3028; --pulse-duration: .5s; animation: life-pulse var(--pulse-duration) ease-in-out infinite; }
     @keyframes life-pulse { 50% { filter: brightness(1.35); } }
+    .wave-stat-value { position: relative; z-index: 1; color: #000; transform-origin: center; }
+    .wave-stat-value.is-wave-advancing { animation: wave-level-up 3s ease-in-out forwards; }
+    @keyframes wave-level-up {
+      0% { color: #000; transform: scale(1); }
+      10% { color: #d29a16; transform: scale(4); }
+      100% { color: #000; transform: scale(1); }
+    }
     .truck-bay { position: relative; }
     .yard-status {
       min-height: 1.5em;
@@ -286,6 +304,25 @@
     .game-over-summary { max-width: 550px; padding: 18px; margin: 20px auto; border: 2px solid #d6bd93; border-radius: 12px; background: #fffdf6; }
     .game-over-summary p { margin: 0; padding: 9px 0; border-bottom: 1px solid #e8dcc6; font-weight: 700; }
     .game-over-summary p:last-child { border-bottom: 0; }
+    .high-score-value { position: relative; display: inline-block; }
+    .high-score-confetti { position: absolute; z-index: 2; top: 50%; left: 50%; width: 0; height: 0; pointer-events: none; }
+    .high-score-confetti-piece {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 6px;
+      height: 9px;
+      border-radius: 1px;
+      animation: high-score-confetti-burst 3s ease-out forwards;
+    }
+    @keyframes high-score-confetti-burst {
+      0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.5); }
+      10% { opacity: 1; }
+      100% {
+        opacity: 0;
+        transform: translate(var(--confetti-x), var(--confetti-y)) rotate(var(--confetti-spin)) scale(.8);
+      }
+    }
     .truck-card.is-active {
       border-color: #174b6d;
       box-shadow: 0 0 0 3px #8fc7df, 0 4px 0 #174b6d;
@@ -344,7 +381,9 @@
       font-size: .76rem;
       font-weight: 900;
       cursor: pointer;
+      touch-action: manipulation;
     }
+    .bundle-chip:active { cursor: grabbing; }
     .bundle-chip.lumber, .yard-bundle.lumber { border-color: #875322; background-color: #f4c671; }
     .bundle-chip.concrete, .yard-bundle.concrete { border-color: #5b6270; background-color: #d8dde3; }
     .bundle-chip.rebar, .yard-bundle.rebar { border-color: #315e68; background-color: #a9d2d3; }
@@ -373,11 +412,14 @@
     }
     .yard-bundle:active { cursor: grabbing; }
     .yard-bundle.is-selected { outline: 3px solid #174b6d; outline-offset: 2px; }
-    .snap-back { animation: snap-back .24s ease-out; }
-    @keyframes snap-back {
-      25% { transform: translateX(-4px); }
-      60% { transform: translateX(3px); }
-      100% { transform: translateX(0); }
+    .bundle-flight {
+      position: absolute !important;
+      z-index: 1000 !important;
+      pointer-events: none !important;
+      animation: bundle-flight .32s cubic-bezier(.2, .8, .3, 1) forwards;
+    }
+    @keyframes bundle-flight {
+      to { opacity: .35; transform: translate(var(--flight-x), var(--flight-y)); }
     }
     .loading-controls { display: flex; justify-content: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
     .button.secondary { border-color: #534436; background: #70573d; box-shadow: 0 4px 0 #493923; }
@@ -410,6 +452,7 @@
       .pace-option span { min-width: 0; }
       .game-toolbar { align-items: flex-start; flex-direction: column; }
       .yard-status { text-align: left; }
+      .order-overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .truck-bay { grid-template-columns: 1fr; }
       .truck-card { padding: 14px; }
       .material-stacks { grid-template-columns: 1fr; }
@@ -486,26 +529,28 @@
         <p class="yard-status" id="yard-status" role="status" aria-live="polite"></p>
       </div>
       <section class="run-stats" aria-label="Run statistics">
-        <p class="run-stat">Score<strong id="score-stat">0 points</strong></p>
-          <div class="life-meter">
-            <span>Life</span>
-            <strong id="hp-stat">100 HP</strong>
-            <div class="life-track" id="life-bar" role="meter" aria-label="Life" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-              <span class="life-fill" id="life-bar-fill"></span>
-            </div>
-          </div>
-          <p class="run-stat">High score<strong id="game-high-score-stat">0 points</strong></p>
-        <p class="run-stat">Wave<strong id="wave-stat">1</strong></p>
+        <p class="run-stat">High score<strong id="game-high-score-stat">0 points</strong></p>
         <p class="run-stat">Streak<strong id="streak-stat">0 orders</strong></p>
         <p class="run-stat">Orders completed<strong id="orders-stat">0 orders</strong></p>
         <p class="run-stat">Accuracy<strong id="accuracy-stat">0%</strong></p>
-        <p class="run-stat">Next truck<strong id="spawn-stat">Not running</strong></p>
       </section>
       <div class="run-controls">
         <button class="button secondary" id="pause-button" type="button">Pause</button>
         <button class="button secondary" id="restart-button" type="button">Restart</button>
         <button class="button secondary" id="game-mute-button" type="button" aria-pressed="false">Mute sound</button>
       </div>
+      <section class="order-overview" aria-label="Shift overview">
+        <p class="run-stat">Score<strong id="score-stat">0 points</strong></p>
+        <div class="life-meter">
+          <span>Life</span>
+          <strong id="hp-stat">100 HP</strong>
+          <div class="life-track" id="life-bar" role="meter" aria-label="Life" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <span class="life-fill" id="life-bar-fill"></span>
+          </div>
+        </div>
+        <p class="run-stat">Wave<strong class="wave-stat-value" id="wave-stat">1</strong></p>
+        <p class="run-stat">Next truck<strong id="spawn-stat">Not running</strong></p>
+      </section>
       <h3 class="bay-heading" id="bay-heading">Waiting trucks</h3>
       <div class="truck-bay" id="truck-bay" aria-labelledby="bay-heading"></div>
       <section class="yard" aria-labelledby="yard-heading">
@@ -580,7 +625,10 @@
       selectedBundleId: null,
       nextTruckId: 1,
       nextBundleId: 1,
+      newHighScoreThisRun: false,
       dragSource: null,
+      dragOriginRect: null,
+      dragOffset: { x: 0, y: 0 },
       acceptedDrop: false,
       suppressBundleClick: false
     };
@@ -604,6 +652,9 @@
     const ordersStat = document.getElementById("orders-stat");
     const accuracyStat = document.getElementById("accuracy-stat");
     const spawnStat = document.getElementById("spawn-stat");
+    waveStat.addEventListener("animationend", (event) => {
+      if (event.animationName === "wave-level-up") waveStat.classList.remove("is-wave-advancing");
+    });
     const shipButton = document.getElementById("ship-truck-button");
     const lifeBar = document.getElementById("life-bar");
     const lifeBarFill = document.getElementById("life-bar-fill");
@@ -733,11 +784,21 @@
           ? `${summary.worstMistakeErrorPercent.toFixed(1)}% quantity error`
           : "No mistakes recorded"]
       ];
+      let highScoreValue;
       for (const [label, value] of rows) {
         const row = document.createElement("p");
-        row.textContent = `${label}: ${value}`;
+        row.append(document.createTextNode(`${label}: `));
+        if (label === "High score") {
+          highScoreValue = document.createElement("span");
+          highScoreValue.className = "high-score-value";
+          highScoreValue.textContent = value;
+          row.append(highScoreValue);
+        } else {
+          row.append(document.createTextNode(value));
+        }
         details.append(row);
       }
+      if (state.newHighScoreThisRun && highScoreValue) animateHighScoreConfetti(highScoreValue);
       const actions = document.createElement("div");
       actions.className = "game-over-actions";
       const playAgainButton = document.createElement("button");
@@ -758,7 +819,9 @@
       if (!state.gameOver || state.gameOverFinalized) return;
       state.gameOverFinalized = true;
       stopRunTimerLoop();
+      const previousHighScore = getHighScore();
       saveHighScore(state.score);
+      state.newHighScoreThisRun = state.score > previousHighScore;
       renderHighScore();
       const showSummary = () => {
         gameOverTimeoutId = null;
@@ -845,6 +908,34 @@
         event.stopPropagation();
         popup.remove();
       }, { once: true });
+    }
+
+    function animateHighScoreConfetti(valueElement) {
+      if (prefersReducedMotion()) return;
+      const vectors = [
+        [-34, -28, "#e6503a", -180], [-20, -40, "#edb435", 160],
+        [-5, -34, "#43834b", 220], [12, -42, "#438fc1", -210],
+        [29, -30, "#b32925", 190], [39, -12, "#d29a16", -150],
+        [34, 8, "#43834b", 210], [23, 28, "#e6503a", -190],
+        [6, 39, "#438fc1", 170], [-12, 38, "#edb435", -220],
+        [-30, 25, "#b32925", 180], [-40, 8, "#43834b", -170],
+        [-37, -8, "#438fc1", 200], [-22, 14, "#d29a16", -210],
+        [3, 17, "#b32925", 160], [18, -16, "#edb435", -180]
+      ];
+      const layer = document.createElement("span");
+      layer.className = "high-score-confetti";
+      layer.setAttribute("aria-hidden", "true");
+      for (const [x, y, color, spin] of vectors) {
+        const piece = document.createElement("span");
+        piece.className = "high-score-confetti-piece";
+        piece.style.setProperty("--confetti-x", `${x}px`);
+        piece.style.setProperty("--confetti-y", `${y}px`);
+        piece.style.setProperty("--confetti-spin", `${spin}deg`);
+        piece.style.backgroundColor = color;
+        layer.append(piece);
+      }
+      valueElement.append(layer);
+      window.setTimeout(() => layer.remove(), 3000);
     }
 
     function animateTruckExit(snapshot, mood, popupText) {
@@ -1165,6 +1256,12 @@
       }
     }
 
+    function halveSpawnCountdownWhenBayEmpties(gameState, previousTruckCount) {
+      if (previousTruckCount > 0 && gameState.trucks.length === 0) {
+        gameState.spawnRemainingMs = Math.max(0, gameState.spawnRemainingMs / 2);
+      }
+    }
+
     function handleTruckTimeout(gameState, truck) {
       if (!gameState.trucks.some((waitingTruck) => waitingTruck.id === truck.id)) return null;
       const totals = loadTotals(truck);
@@ -1200,6 +1297,7 @@
       if (gameState.isPaused || gameState.gameOver || elapsedMs === 0) {
         return { timeouts: [], spawned: false };
       }
+      const previousTruckCount = gameState.trucks.length;
       const runTimeMs = gameState.runTimeMs + elapsedMs;
       if (!Number.isFinite(runTimeMs)) throw new RangeError("Run time exceeds the finite timer range.");
       gameState.runTimeMs = runTimeMs;
@@ -1216,6 +1314,7 @@
       if (gameState.gameOver) return { timeouts, spawned: false };
 
       gameState.spawnRemainingMs = Math.max(0, gameState.spawnRemainingMs - elapsedMs);
+      halveSpawnCountdownWhenBayEmpties(gameState, previousTruckCount);
       if (gameState.spawnRemainingMs > 0) return { timeouts, spawned: false };
       if (gameState.trucks.length >= 3) {
         gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
@@ -1316,7 +1415,15 @@
       scoreStat.textContent = `${state.score} points`;
       renderLifeBar();
       renderHighScore();
+      const previousWave = Number(waveStat.textContent);
       waveStat.textContent = String(state.wave);
+      if (state.wave > previousWave) {
+        waveStat.classList.remove("is-wave-advancing");
+        void waveStat.offsetWidth;
+        waveStat.classList.add("is-wave-advancing");
+      } else if (state.wave < previousWave) {
+        waveStat.classList.remove("is-wave-advancing");
+      }
       streakStat.textContent = `${state.streak} ${state.streak === 1 ? "order" : "orders"}`;
       ordersStat.textContent = `${state.ordersCompleted} ${state.ordersCompleted === 1 ? "order" : "orders"}`;
       accuracyStat.textContent = `${calculateAccuracyPercent(state.exactShipments, state.acceptedBadSubmissions, state.timeouts)}%`;
@@ -1335,6 +1442,105 @@
       if (!key) return;
       const element = document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
       if (element) element.focus({ preventScroll: true });
+    }
+
+    function beginBundleDrag(event, element, payload) {
+      state.dragSource = element;
+      state.dragOriginRect = element.getBoundingClientRect();
+      state.dragOffset = {
+        x: event.clientX - state.dragOriginRect.left,
+        y: event.clientY - state.dragOriginRect.top
+      };
+      state.acceptedDrop = false;
+      event.dataTransfer.setData("text/plain", payload);
+      event.dataTransfer.effectAllowed = payload.startsWith("yard:") ? "copy" : "move";
+    }
+
+    function animateBundleFlight(element, startRect, destinationRect) {
+      if (!startRect || !destinationRect || prefersReducedMotion()) return;
+      const flight = element.cloneNode(true);
+      const app = document.querySelector(".app");
+      const appBounds = app.getBoundingClientRect();
+      const appLeft = appBounds.left + app.clientLeft;
+      const appTop = appBounds.top + app.clientTop;
+      flight.classList.add("bundle-flight");
+      flight.disabled = true;
+      flight.tabIndex = -1;
+      flight.setAttribute("aria-hidden", "true");
+      flight.removeAttribute("data-bundle-definition");
+      flight.removeAttribute("data-focus-key");
+      flight.draggable = false;
+      Object.assign(flight.style, {
+        left: `${startRect.left - appLeft}px`,
+        top: `${startRect.top - appTop}px`,
+        width: `${startRect.width}px`,
+        height: `${startRect.height}px`,
+        margin: "0",
+      });
+      flight.style.setProperty("--flight-x", `${destinationRect.left - startRect.left}px`);
+      flight.style.setProperty("--flight-y", `${destinationRect.top - startRect.top}px`);
+      app.append(flight);
+      const removeFlight = () => flight.remove();
+      flight.addEventListener("animationend", removeFlight, { once: true });
+      flight.addEventListener("animationcancel", removeFlight, { once: true });
+    }
+
+    function dragReleaseRect(event) {
+      if (!state.dragOriginRect) return null;
+      const useOrigin = event.clientX === 0 && event.clientY === 0;
+      const pointerX = useOrigin ? state.dragOriginRect.left + state.dragOffset.x : event.clientX;
+      const pointerY = useOrigin ? state.dragOriginRect.top + state.dragOffset.y : event.clientY;
+      return {
+        left: pointerX - state.dragOffset.x,
+        top: pointerY - state.dragOffset.y,
+        width: state.dragOriginRect.width,
+        height: state.dragOriginRect.height
+      };
+    }
+
+    function finishBundleDrag(event, element, returnMessage) {
+      if (!state.acceptedDrop && state.dragOriginRect) {
+        animateBundleFlight(element, dragReleaseRect(event), state.dragOriginRect);
+        announce(returnMessage);
+      }
+      state.dragSource = null;
+      state.dragOriginRect = null;
+      state.dragOffset = { x: 0, y: 0 };
+      state.acceptedDrop = false;
+      state.suppressBundleClick = true;
+      window.setTimeout(() => { state.suppressBundleClick = false; }, 100);
+    }
+
+    function handleMaterialStackDrop(event, material) {
+      event.preventDefault();
+      event.stopPropagation();
+      const payload = event.dataTransfer.getData("text/plain");
+      if (!payload.startsWith("loaded:") || !state.dragSource?.classList.contains("bundle-chip")) return;
+      const [, truckId, bundleId] = payload.split(":");
+      const truck = state.trucks.find((waitingTruck) => waitingTruck.id === truckId);
+      const bundle = truck?.bundles.find((loadedBundle) => loadedBundle.id === bundleId);
+      if (!truck || !bundle || bundle.materialId !== material.id || !prepareTruckInteraction(truck)) return;
+
+      const bundleDefinition = findBundleDefinition(`${material.id}-${bundle.size}`);
+      const stockButton = bundleDefinition && materialStacks.querySelector(
+        `[data-bundle-definition="${CSS.escape(bundleDefinition.id)}"]`
+      );
+      if (!stockButton) return;
+      const sourceElement = state.dragSource;
+      const sourceRect = state.dragOriginRect;
+      const truckNumber = state.trucks.indexOf(truck) + 1;
+      state.acceptedDrop = true;
+      truck.bundles = truck.bundles.filter((loadedBundle) => loadedBundle.id !== bundle.id);
+      state.selectedBundleId = null;
+      renderGame(`truck-${truck.id}`);
+      const completed = tryAutoShipExactLoad(truck);
+      const destination = materialStacks.querySelector(
+        `[data-bundle-definition="${CSS.escape(bundleDefinition.id)}"]`
+      );
+      if (destination) animateBundleFlight(sourceElement, sourceRect, destination.getBoundingClientRect());
+      if (!completed) {
+        announce(`Removed ${formatQuantity(bundle.size, material.unit)} ${material.name} from truck ${truckNumber}.`);
+      }
     }
 
     function renderTrucks() {
@@ -1425,21 +1631,32 @@
           chip.className = `bundle-chip ${bundle.materialId}`;
           chip.dataset.focusKey = `loaded-${bundle.id}`;
           chip.disabled = state.gameOver;
+          chip.draggable = true;
           chip.textContent = formatQuantity(bundle.size, bundleMaterial.unit);
           chip.setAttribute("aria-label", `Remove ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}`);
           chip.addEventListener("click", (event) => {
             event.stopPropagation();
+            if (state.suppressBundleClick) {
+              event.preventDefault();
+              return;
+            }
             if (!prepareTruckInteraction(truck)) return;
             truck.bundles = truck.bundles.filter((item) => item.id !== bundle.id);
             renderGame(`truck-${truck.id}`);
             if (tryAutoShipExactLoad(truck)) return;
             announce(`Removed ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}.`);
           });
+          chip.addEventListener("dragstart", (event) => {
+            beginBundleDrag(event, chip, `loaded:${truck.id}:${bundle.id}`);
+          });
+          chip.addEventListener("dragend", (event) => {
+            finishBundleDrag(event, chip, "Invalid drop. Bundle returned to the truck; no load changed.");
+          });
           chips.append(chip);
         }
         const hint = document.createElement("p");
         hint.className = "drop-hint";
-        hint.textContent = truck.bundles.length ? "Loaded bundles · activate a chip to remove" : "Drop bundles here";
+        hint.textContent = truck.bundles.length ? "Drag to matching stock or activate a chip to remove" : "Drop bundles here";
         const wrong = document.createElement("p");
         wrong.className = "wrong-count";
         wrong.textContent = totals.wrongCount ? `Wrong-material bundles: ${totals.wrongCount}` : "No wrong-material bundles";
@@ -1505,24 +1722,15 @@
             announce(`Selected ${formatQuantity(size, material.unit)} ${material.name}. Choose a truck to place it.`);
           });
           button.addEventListener("dragstart", (event) => {
-            state.dragSource = button;
-            state.acceptedDrop = false;
-            event.dataTransfer.setData("text/plain", bundleId);
-            event.dataTransfer.effectAllowed = "copy";
+            beginBundleDrag(event, button, `yard:${bundleId}`);
           });
-          button.addEventListener("dragend", () => {
-            if (!state.acceptedDrop) {
-              button.classList.remove("snap-back");
-              void button.offsetWidth;
-              button.classList.add("snap-back");
-              announce("Invalid drop. Bundle returned to the yard; no load changed.");
-            }
-            state.dragSource = null;
-            state.suppressBundleClick = true;
-            window.setTimeout(() => { state.suppressBundleClick = false; }, 100);
+          button.addEventListener("dragend", (event) => {
+            finishBundleDrag(event, button, "Invalid drop. Bundle returned to stock; no load changed.");
           });
           options.append(button);
         }
+        stack.addEventListener("dragover", (event) => event.preventDefault());
+        stack.addEventListener("drop", (event) => handleMaterialStackDrop(event, material));
         stack.append(heading, options);
         materialStacks.append(stack);
       }
@@ -1564,32 +1772,37 @@
     }
 
     function addBundle(truck, definition, message) {
-      if (!prepareTruckInteraction(truck)) return;
+      if (!prepareTruckInteraction(truck)) return false;
       if (!Number.isSafeInteger(definition.size) || definition.size <= 0) {
         announce("Bundle could not be loaded because its quantity is invalid.");
-        return;
+        return false;
       }
       state.activeTruckId = truck.id;
       truck.bundles.push({ id: `bundle-${state.nextBundleId++}`, materialId: definition.material.id, size: definition.size });
       state.selectedBundleId = null;
       renderGame(`truck-${truck.id}`);
-      if (tryAutoShipExactLoad(truck)) return;
+      if (tryAutoShipExactLoad(truck)) return true;
       announce(message);
+      return true;
     }
 
     function handleDrop(event, truck) {
       event.preventDefault();
       event.stopPropagation();
-      if (!prepareTruckInteraction(truck)) return;
-      const bundleId = event.dataTransfer.getData("text/plain");
+      const payload = event.dataTransfer.getData("text/plain");
+      if (!payload.startsWith("yard:")) return;
+      const bundleId = payload.slice("yard:".length);
       const definition = findBundleDefinition(bundleId);
       if (!definition) {
         announce("Invalid drop. Bundle returned to the yard; no load changed.");
         return;
       }
-      state.activeTruckId = truck.id;
-      state.acceptedDrop = true;
-      addBundle(truck, definition, `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into truck ${state.trucks.indexOf(truck) + 1}.`);
+      const accepted = addBundle(
+        truck,
+        definition,
+        `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into truck ${state.trucks.indexOf(truck) + 1}.`
+      );
+      if (accepted) state.acceptedDrop = true;
     }
 
     function handleShipTruck(isAutomatic = false) {
@@ -1628,7 +1841,9 @@
 
       if (result.type === "exact") {
         const truckVisual = captureTruckVisual(truck.id);
+        const previousTruckCount = state.trucks.length;
         state.trucks = state.trucks.filter((waitingTruck) => waitingTruck.id !== truck.id);
+        halveSpawnCountdownWhenBayEmpties(state, previousTruckCount);
         state.activeTruckId = state.trucks[0]?.id ?? null;
         state.selectedBundleId = null;
         renderGame(state.activeTruckId ? `truck-${state.activeTruckId}` : undefined);
@@ -1881,8 +2096,29 @@
         timeoutState.worstMistakeErrorPercent === 100 &&
         timeoutState.activeTruckId === "remaining" &&
         timeoutState.trucks[0].patienceRemainingMs === 4000 &&
+        timeoutState.spawnRemainingMs === 11000 &&
         shipBlockedImmediatelyAfterTimeout &&
         canInteractWithTruck(timeoutState));
+      const lastTruckTimeoutState = createValidationState({
+        activeTruckId: "last-truck",
+        trucks: [{
+          id: "last-truck",
+          order: { requirements: [{ materialId: "lumber", target: 10 }] },
+          bundles: [],
+          patienceDurationMs: 1000,
+          patienceRemainingMs: 1000
+        }],
+        spawnRemainingMs: 5000
+      });
+      const lastTruckTimeout = advanceRunTimers(lastTruckTimeoutState, 1000);
+      check("An empty bay halves the remaining spawn countdown when its last truck times out",
+        lastTruckTimeout.timeouts.length === 1 &&
+        lastTruckTimeoutState.trucks.length === 0 &&
+        lastTruckTimeoutState.spawnRemainingMs === 2000);
+      const lastShipmentTimerState = createValidationState({ spawnRemainingMs: 4200 });
+      halveSpawnCountdownWhenBayEmpties(lastShipmentTimerState, 1);
+      check("An empty bay halves the remaining countdown after its last exact shipment",
+        lastShipmentTimerState.spawnRemainingMs === 2100);
       const nonActiveTimeoutState = createValidationState({
         activeTruckId: "still-active",
         trucks: [
@@ -2009,6 +2245,16 @@
       });
       check("Controlled orders add materials by wave and stay within bundle and target caps",
         generatedOrdersPass);
+      const materialSelectionCounts = new Map(materialDefinitions.map((material) => [material.id, 0]));
+      for (let firstSwap = 0; firstSwap < 3; firstSwap += 1) {
+        for (let secondSwap = 0; secondSwap < 2; secondSwap += 1) {
+          const randomValues = [(firstSwap + .25) / 3, (secondSwap + .25) / 2];
+          const selected = chooseOrderMaterials(1, () => randomValues.shift())[0];
+          materialSelectionCounts.set(selected.id, materialSelectionCounts.get(selected.id) + 1);
+        }
+      }
+      check("Independent random order selection gives each material equal probability",
+        [...materialSelectionCounts.values()].every((count) => count === 2));
 
       const exactState = createValidationState({ streak: 1, spawnRemainingMs: 4321 });
       const exactTruck = createValidationTruck("exact", 100, [{ materialId: "lumber", size: 100 }], 1);
@@ -2189,8 +2435,11 @@
       state.activeTruckId = null;
       state.nextTruckId = 1;
       state.nextBundleId = 1;
+      state.newHighScoreThisRun = false;
       state.selectedBundleId = null;
       state.dragSource = null;
+      state.dragOriginRect = null;
+      state.dragOffset = { x: 0, y: 0 };
       state.acceptedDrop = false;
       state.suppressBundleClick = false;
       spawnInitialTruckBay(state);

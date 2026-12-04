@@ -134,3 +134,18 @@
 - **Summary:** Kept the existing spawn countdown unchanged when an exact order completes and updated the specification and validation check.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; all 34 embedded checks passed. Browser validation confirmed an exact shipment preserves the remaining 3210 ms on the spawn countdown.
+
+## 2026-12-03 18:40:46 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  when there are no more trucks/orders to fill cut the new truck timer in half so the next truck appears fasater.
+  when a bundle in placed in an order allow for the user to click and drag it out to remove it, whether the bundle be correct or not. also if the bundle is not placed in the proper location use an animation to slide it back to where the bundle came from as if it were returning to the stock pile.
+  also include an similar amount of wood, steel, and concrete options throughout the waves, though keep the kind orders materials random.
+  put the score, life, wave and next truck timer in their own box directly above the order section so the user can see it easier.
+  Add and animation when the user makes it to the next wave. make the number go 4x as big in gold font and shrink for 3 second returning to it's normal black font
+  when a new highscore is reached make a confetti explosion around the high score value that lasts 3 seconds.
+  ```
+- **Summary:** Halved the remaining spawn countdown when the bay empties; added drag-to-stock removal for loaded bundles and slide-back feedback for invalid drops; retained uniform random material selection; moved the key run stats into a dedicated order-overview box; added the 3-second wave-up and new-high-score confetti animations.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; all 37 embedded checks passed. Browser checks confirmed correct and wrong bundle removal, invalid-drop return animation, the mobile HUD layout, empty-bay countdown halving, wave animation timing, and high-score confetti duration.
