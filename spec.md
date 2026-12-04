@@ -2,7 +2,7 @@
 
 ## Purpose
 Construction Crush is a fast-paced, cartoony material-yard browser game where players fulfill incoming contractor truck orders under time pressure. Players drag and drop standard US customary material bundles (lumber, concrete, rebar/steel) into waiting trucks to match exact order quantities before the contractor loses patience and drains the player's life bar. The player wants to play for as long as possible and collects a higher score as the game goes on, and the scores are recorded so that the high score can be seen at the end of each game.
-Fulfilled Order: An order is fulfilled with zero error when the sum of matching-material bundles loaded into that truck equals the order's target quantity (Loaded === Target). Submitting an order that is short (Loaded < Target), over (Loaded > Target), or contains wrong materials counts as an imperfect/incorrect order and deals life-bar damage proportional to the error.
+Fulfilled Order: An order is fulfilled with zero error when every required material's loaded quantity equals its target and there are no wrong-material bundles. Submitting an order with a short or overfilled material quantity, or with wrong materials, counts as an imperfect/incorrect order and deals life-bar damage proportional to the combined quantity error.
 Units/Interchangeability: Each material uses a single fixed unit shown on both the order ticket and the bundle labels—2x4 Lumber in linear feet (ft), Concrete in bags (bags), and Steel Rebar in linear feet (ft). Units are not interchangeable
 Goal:The game is primarily for fast-paced entertainment; practicing quick mental addition and spotting standard bundle sizes is a secondary side effect rather than a formal lesson. High scores persist in browser localStorage on the player's device across page reloads (with a fallback to in-memory session storage if localStorage is unavailable) and are displayed on the Title Screen and Game Over Screen.
 ## Users
@@ -20,9 +20,9 @@ Bundle types, units & stock: Infinite stock of standard bundles per material (ca
 2x4 Lumber (ft): 10 ft, 8 ft, 4 ft, 2 ft, 1 ft
 Concrete (bags): 50 bags, 20 bags, 10 bags, 5 bags, 1 bag
 Steel Rebar (ft): 20 ft, 10 ft, 5 ft, 2 ft, 1 ft
-Truck queue, active selection & mixed materials: Up to 3 trucks can wait in the bay at once. Each truck displays its own distinct order ticket (material type, target quantity, unit) and individual patience bar. New trucks arrive on a wave-based spawn timer when fewer than 3 trucks are waiting; if a truck's patience hits zero, it leaves angry and deals timeout damage. Clicking/tapping a truck makes it the active truck (if no truck is explicitly selected yet, the oldest waiting truck defaults to active; if that active truck leaves on timeout, selection moves to the next waiting truck, or none if the bay is empty). Other waiting trucks continue counting down their patience timers while one truck is active. A truck can hold mixed materials if the player drops them in, and any bundle whose material does not match that truck's order counts as a wrong-material error (excluded from the target material's loaded sum and penalized separately).
+Truck queue, active selection & mixed materials: Up to 3 trucks can wait in the bay at once. Each truck displays its own distinct order ticket with one or more required material types, target quantities, and units, plus an individual patience bar. New trucks arrive on a wave-based spawn timer when fewer than 3 trucks are waiting; if a truck's patience hits zero, it leaves angry and deals timeout damage. Clicking/tapping a truck makes it the active truck (if no truck is explicitly selected yet, the oldest waiting truck defaults to active; if that active truck leaves on timeout, selection moves to the next waiting truck, or none if the bay is empty). Other waiting trucks continue counting down their patience timers while one truck is active. A truck can hold mixed materials if the player drops them in, and any bundle whose material is not required by that truck's order counts as a wrong-material error (excluded from all ordered material sums and penalized separately).
 The first truck spawns immediately when Start or Play Again begins a run. The spawn timer starts after that truck appears and resets after each successful spawn. If the bay is full when the timer expires, the timer waits and retries at the next spawn interval. Spawn timers pause with the game. When no truck is explicitly selected, the oldest waiting truck is active. After a successful shipment or timeout, the oldest remaining waiting truck becomes active.
-Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. When matching-material bundles exactly equal the target and there are no wrong-material bundles, the truck ships automatically, the score increases, and the next waiting truck (if any) becomes active. Clicking Ship Truck submits a non-exact active load:
+Shipping, clearing & recovery: Clicking/tapping a loaded bundle inside a truck removes that single bundle; Clear Truck removes all bundles from the active truck. When every required material's bundles exactly equal its target and there are no wrong-material bundles, the truck ships automatically, the score increases, and the next waiting truck (if any) becomes active. After a successful shipment, the spawn countdown resets to a full interval for the current wave so the cleared bay slot stays open. Clicking Ship Truck submits a non-exact active load:
 Empty, short, overfilled, or wrong-material load: Life bar takes damage per the calculation rules; the player can remove/add bundles or click Clear Truck and submit again as long as the truck's patience timer has not expired and life remains above 0.
 Repeated bad submissions: A bad ship attempt starts a 500 ms Ship Truck input cooldown, but it does not remove or replace the truck. The cooldown blocks further bad submissions, but never delays automatic completion of an exact load. A repeated bad submission may deal damage again only after the cooldown and only if the load or truck state has changed since the previous accepted bad submission.
 Repeated-submission signature: A load change means the active truck's matching and wrong-material bundle counts changed. Selecting another truck is also a truck-state change. Repeated attempts on the same truck with the same bundle counts remain blocked after the cooldown. Switching away and back does not change the current load signature and does not permit another repeated attempt.
@@ -31,7 +31,7 @@ Start: Begins a new run (0 score, 100 HP, Wave 1), spawns the first truck, and s
 Pause / Resume: Freezes truck arrival timers, truck patience timers, departure and feedback animations, the 500 ms Ship Truck cooldown, and active visual effects while preserving current loads and HP until resumed.
 Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers back to initial game start while keeping saved high scores in localStorage.
 ## Calculations
-**Order generation (always solvable):** Each order picks one material, then adds up 2 + floor((Wave - 1) / 2) randomly chosen bundles of that material (max 6). The bundle combination is rerolled when its sum exceeds the wave target cap. The sum is the Target, so every order can be built exactly. Target caps increase with waves to keep mental addition readable:
+**Order generation (always solvable):** Orders require one material in Waves 1-3, two materials in Waves 4-6, and all three materials from Wave 7 onward. The total bundle budget remains 2 + floor((Wave - 1) / 2), up to 6 bundles per order; each required material gets at least one bundle, and remaining bundles are distributed among the required materials. Each material's target is the sum of its generated bundles, rerolled when the sum exceeds its wave target cap, so every requirement can be built exactly. Target caps increase with waves to keep mental addition readable:
 
 | Wave | Lumber (ft) | Concrete (bags) | Rebar (ft) |
 |---|---:|---:|---:|
@@ -40,12 +40,11 @@ Restart: Resets score (0), life (100 HP), Wave 1, waiting trucks, and timers bac
 | 7-9 | 60 ft | 300 bags | 120 ft |
 | 10+ | 60 ft | 300 bags | 120 ft |
 
-**Loaded quantity:** Loaded = sum of bundle sizes in the truck that match the order's material. Wrong-material bundles are not counted in Loaded.
+**Loaded quantity:** For each required material, Loaded = sum of bundle sizes in the truck that match that material. Bundles whose material is not required are wrong-material bundles and are not included in any ordered material's loaded quantity.
 
-**Exact match:** Loaded == Target AND zero wrong-material bundles.
+**Exact match:** Every required material's Loaded == Target AND zero wrong-material bundles.
 
-**Error %:** Error % = |Loaded - Target| / Target x 100. An empty truck is 100% error.
-For a timeout, Loaded is the current matching-material sum and Wrong-material bundles remain separate. The timeout Error % still uses `|Loaded - Target| / Target × 100`; an empty timeout is 100%.
+**Error %:** Error % = sum of each required material's `|Loaded - Target|` / sum of all required targets x 100. Wrong-material bundles remain separate and are penalized per bundle. An empty truck is 100% error. For a timeout, use each material's current matching loaded sum; an empty timeout is 100%.
 
 **Damage per accepted bad Ship Truck click (HP, 0-100 scale):**
 
@@ -66,13 +65,13 @@ Total damage = quantity damage + wrong-material damage. Damage applies on every 
 
 | Setting | Relaxed | Standard |
 |---|---|---|
-| Starting patience | 40 s | 30 s |
-| Patience reduction per wave | 5% | 10% |
-| Patience floor | 20 s | 12 s |
+| Starting patience | 30 s | 20 s |
+| Patience reduction per wave | 10% | 15% |
+| Patience floor | 12 s | 8 s |
 | Starting truck spawn interval | 18 s | 12 s |
 | Spawn interval floor | 8 s | 5 s |
 
-Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses the same formula with its own values.
+Patience = max(floor, start x (1 - reduction)^(Wave - 1)). Spawn interval uses the same formula with its own values. Both patience and spawn intervals become shorter more quickly in Standard mode as waves advance.
 
 **Accuracy %:** Exact orders / (accepted bad submissions + exact shipments + timeouts) x 100.
 Every accepted bad submission, timeout, and exact shipment counts once toward this calculation. Results are rounded to a whole percentage for display. Before any counted event, accuracy displays as 0%.
@@ -81,10 +80,10 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 ## Outputs
 - **Life bar:** Green at 60-100 HP, yellow at 30-59 HP, red below 30 HP. It animates smoothly when HP changes. The pulse speeds up as HP drops: no pulse at 60 HP or above, 1.0-second pulse at 30-59 HP, and 0.5-second pulse below 30 HP. HP is always clamped to 0-100.
 - **Truck patience bar:** Each truck's bar shrinks as time runs out. Color is based on the percentage of that truck's starting patience remaining: green above 60%, yellow above 30% through 60%, and red at or below 30%.
-- **Correct order:** As soon as matching-material bundles equal the target with no wrong-material bundles, the truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
+- **Correct order:** As soon as every required material's matching bundles equal its target and there are no wrong-material bundles, the truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
 - **Wrong order or timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and (on timeout) the truck drives off angry.
-- **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket (material, target, unit).
-- **Running total:** The active truck shows "Loaded: X of Target Y (unit)" and updates as bundles are added or removed.
+- **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket listing every required material, target, and unit.
+- **Running total:** The active truck shows each required material's loaded and target quantities with units, and updates as bundles are added or removed.
 - **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line. Worst mistake is the largest quantity Error % from an accepted bad ship attempt or timeout; an empty truck is 100% error for this statistic.
 - **Sound:** Short honk and ding effects are generated in code. No audio files are used. A visible mute control is available on title and in-game screens.
 - **Animation timing:** Ordinary feedback animations must last no more than 1 second. The final lethal truck animation may last up to 5 seconds, but the game ends and the game-over summary is shown after that animation completes. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
@@ -128,9 +127,9 @@ V2
 
 Order generation and solvability
 
-Generate orders across waves 1, 2, 3, 4, 7, 9, and 10+, covering each material. Each order uses the specified number of bundles (2 + floor((Wave - 1) / 2), up to 6), and its target is the sum of those bundles.
+Generate orders across Waves 1, 2, 3, 4, 6, 7, 9, and 10+, covering each material. Orders use one required material in Waves 1-3, two in Waves 4-6, and three from Wave 7 onward. The total bundle budget remains 2 + floor((Wave - 1) / 2), up to 6, with at least one bundle assigned per required material.
 
-Rebuild each target from the same material's available bundle sizes and confirm it is exact and within that wave's cap. Repeatedly generate orders at the highest waves to catch cap/reroll failures.
+Rebuild every per-material target from that material's available bundle sizes and confirm each is exact and within that wave's cap. Confirm the per-material bundle counts sum to the order's total bundle budget. Repeatedly generate orders at the highest waves to catch cap/reroll failures.
 
 V3
 
@@ -138,7 +137,7 @@ Loaded quantity and mixed materials
 
 Add and remove bundles of matching and nonmatching materials, including multiple bundles of the same size.
 
-The running total includes only matching-material bundles, updates after every add/remove/clear, and displays the order's unit. Wrong materials remain visible as loaded but do not increase the matching total.
+Each ordered material's running total includes only its matching bundles, updates after every add/remove/clear, and displays the correct unit. Wrong materials remain visible as loaded but do not increase any matching total.
 
 V4
 
@@ -146,15 +145,15 @@ Exact shipment and scoring
 
 Load an exact order with no wrong-material bundles and do not click Ship Truck. Repeat with patience seconds chosen to exercise 0, 1, and larger values, and streak values 0, 1, and a value that reaches the 2.0 cap. Also load an exact matching total while a wrong-material bundle remains in the truck.
 
-The exact load with no wrong materials ships automatically: the truck departs happy, no HP is lost, and points equal (100 + 5 × floor(patience seconds left)) × the pre-shipment multiplier, rounded down. Streak increases by one and wave changes only after every third completed order. An exact matching total with any wrong-material bundle remains loaded and does not score or depart until the wrong bundle is removed.
+The exact load with no wrong materials ships automatically: every required material matches its target, the truck departs happy, no HP is lost, and points equal (100 + 5 × floor(patience seconds left)) × the pre-shipment multiplier, rounded down. Streak increases by one and wave changes only after every third completed order. The spawn countdown resets to a full interval after shipment. An exact set of matching totals with any wrong-material bundle remains loaded and does not score or depart until the wrong bundle is removed.
 
 V5
 
 Quantity-damage thresholds
 
-With a controlled target of 100, submit loads producing 100%, 90%, 89%, 75%, 74%, and 0% error. Include an empty truck.
+With controlled per-material targets whose combined total is 100, submit loads producing 100%, 90%, 89%, 75%, 74%, and 0% aggregate error. Include an empty truck.
 
-Damage is 0 at exact quantity, 10 at 10%, 20 just above 10% and at 25%, and 35 above 25%; an empty load is 100% error and takes 35 HP. HP never drops below 0.
+Damage is 0 at exact quantities, 10 at 10%, 20 just above 10% and at 25%, and 35 above 25%; aggregate error is the sum of per-material absolute quantity errors divided by the combined targets. An empty load is 100% error and takes 35 HP. HP never drops below 0.
 
 V6
 
@@ -178,7 +177,7 @@ Patience, timeout, and active truck
 
 Let a non-active truck's timer expire, then test the active truck timing out, including when it is the only truck.
 
-All waiting trucks count down. A timeout removes that truck, deals 30 HP once, resets streak, records one timeout, and selects the oldest remaining truck or none. Try rapid selection changes and verify the selected truck's load stays with that truck.
+All waiting trucks count down. A timeout removes that truck, deals 30 HP once, calculates quantity error across all required materials, resets streak, records one timeout, and selects the oldest remaining truck or none. Try rapid selection changes and verify the selected truck's load stays with that truck.
 
 V9
 
@@ -186,7 +185,7 @@ Arrival and full bay
 
 Confirm the first truck appears immediately. Fill all three slots as the spawn interval expires, then ship or time out one truck.
 
-No fourth truck appears while full. The spawn timer retries at the next interval and a new truck appears when there is space. A successful spawn resets the interval.
+No fourth truck appears while full. The spawn timer retries at the next interval and a new truck appears when there is space. A successful spawn resets the interval. After an exact shipment, the vacated slot remains open for one full current-wave spawn interval.
 
 V10
 
@@ -202,7 +201,7 @@ Waves and difficulty formulas
 
 Check patience and spawn intervals at wave 1 and later waves for both pace modes, including values below each floor.
 
-Values match max(floor, start × (1 - reduction)^(Wave - 1)) with the documented mode-specific constants. They never pass below the floor; Relaxed remains slower than Standard as waves advance.
+Values match max(floor, start × (1 - reduction)^(Wave - 1)) with the documented mode-specific constants: patience starts at 30 s in Relaxed and 20 s in Standard, reduces by 10% and 15% respectively per wave, and floors at 12 s and 8 s. They never pass below the floor; Relaxed remains slower than Standard as waves advance.
 
 V12
 
@@ -210,7 +209,7 @@ Accuracy and worst mistake
 
 Create a known mix of exact shipments, accepted bad submissions, and timeouts. Include bad submissions at different error rates, a timeout with mixed-material Loaded quantity, and an empty truck.
 
-Accuracy equals exact shipments divided by all counted events, rounded to a whole percent. Worst mistake is the largest quantity error among accepted bad shipments/timeouts: timeout Loaded uses matching-material bundles, and an empty load contributes 100%. A click rejected by cooldown is not counted.
+Accuracy equals exact shipments divided by all counted events, rounded to a whole percent. Worst mistake is the largest aggregate quantity error among accepted bad shipments/timeouts: timeout Loaded uses each required material's matching bundles, and an empty load contributes 100%. Wrong-material bundles remain a separate damage penalty. A click rejected by cooldown is not counted.
 
 V13
 
@@ -236,7 +235,7 @@ Mouse, touch, and keyboard workflows
 
 Place, remove, clear, select, and ship bundles using mouse drag-and-drop, touch tap-to-place, and keyboard only. Test Tab/Shift+Tab and arrow navigation within groups; activate controls with Enter and Space.
 
-Each method performs the same game action once. Focus is visible and reaches bundle buttons, trucks, loaded chips, Clear, and Ship. Rapid taps/keypresses must not duplicate a bundle or shipment.
+Each method performs the same game action once. Focus is visible and reaches bundle buttons, trucks, loaded chips, Clear, and Ship. Loading or removing a bundle preserves the page's scroll position instead of jumping to the top. Rapid taps/keypresses must not duplicate a bundle or shipment.
 
 V15
 
@@ -276,7 +275,7 @@ Ship, timeout, and spawn race conditions
 
 At the same timestamp, add the final bundle for an exact load while patience expires and test a timeout while a truck is departing or a spawn slot becomes available.
 
-Only one outcome is accepted for the expiring truck: patience zero resolves as timeout unless its automatic exact shipment was processed first. The truck leaves exactly once, no duplicate points or HP damage occur, and the spawn timer uses one available slot.
+Only one outcome is accepted for the expiring truck: patience zero resolves as timeout unless its automatic exact shipment was processed first. Truck-control inputs in the same timer tick after a timeout are ignored; the next truck can be selected and submitted after the next timer tick. The truck leaves exactly once, no duplicate points or HP damage occur, and the spawn timer uses one available slot.
 
 V20
 
@@ -298,9 +297,9 @@ V22
 
 Cap boundary and reroll behavior
 
-Seed or fixture-generate every material at wave 3, 4, 9, and 10. Force randomly chosen sums both below and above the target cap.
+Seed or fixture-generate orders at Wave 3, 4, 9, and 10, covering every material used by the order. Force randomly chosen sums both below and above each material's target cap.
 
-No target exceeds its wave cap. A combination above the cap is rerolled until it fits; rerolls do not change bundle count or violate the available bundle list.
+Order material counts follow the one/two/three-material wave progression. No per-material target exceeds its wave cap. A combination above the cap is rerolled until it fits; rerolls do not change bundle count or violate the available bundle list.
 
 V23
 
@@ -355,7 +354,7 @@ Release evidence
 For each case, record pass/fail, browser/device and viewport, pace, relevant setup values, observed result, and a screenshot or short screen recording for visual or interaction checks. Log any mismatch with the case ID and steps to reproduce. Do not mark the build validated until all required cases pass and failures are corrected or documented as intentional specification changes. Manual playtests should also review pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior as described in Design review.
 
 - Verify each bundle and material target uses the documented fixed US customary unit.
-- Verify every generated order is solvable from the selected material's available bundles and within its wave target cap.
+- Verify every generated per-material target is solvable from that material's available bundles and within its wave target cap, and that orders progress from one to two to three required materials at the documented waves.
 - Verify exact, short, overfilled, empty, and wrong-material shipments apply the documented damage.
 - Verify patience timeout, spawn, pause, resume, restart, and active-truck-selection rules.
 - Verify scoring, streak multipliers, wave advancement, accuracy, worst-mistake, and high-score calculations at boundary values.
@@ -418,7 +417,7 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Update the applicable prompt log.
 
 **Manual validation — directly mapped to the spec**
-- **V1–V2:** Check bundle units, generated order counts, caps, and solvability.
+- **V1–V2:** Check bundle units, wave-based order material counts, total bundle budgets, per-material caps, and solvability.
 - **V3:** Add, remove, and clear matching and wrong-material bundles; verify the running total.
 - **V4:** Complete exact loads without clicking Ship Truck; verify automatic departure, points, pre-shipment streak multiplier, and wave advancement.
 - **V5–V6:** Exercise quantity-error thresholds, wrong-material penalties, and combined damage.

@@ -318,6 +318,7 @@
       text-align: center;
     }
     .order-ticket p { margin: 0; }
+    .order-requirement + .order-requirement { padding-top: 7px; margin-top: 7px; border-top: 1px dashed #d6bd93; }
     .order-material { font-weight: 900; }
     .order-target { margin-top: 5px !important; font-size: 1.2rem; font-weight: 900; }
     .load-summary { margin: 8px 0; font-size: .85rem; font-weight: 700; }
@@ -546,11 +547,11 @@
     ];
     const paceTimerSettings = {
       Relaxed: {
-        patience: { start: 40, reduction: .05, floor: 20 },
+        patience: { start: 30, reduction: .1, floor: 12 },
         spawn: { start: 18, reduction: .05, floor: 8 }
       },
       Standard: {
-        patience: { start: 30, reduction: .1, floor: 12 },
+        patience: { start: 20, reduction: .15, floor: 8 },
         spawn: { start: 12, reduction: .1, floor: 5 }
       }
     };
@@ -567,6 +568,7 @@
       timeouts: 0,
       worstMistakeErrorPercent: 0,
       shipCooldownUntil: 0,
+      truckInputBlockedUntil: 0,
       lastAcceptedBadSignature: null,
       gameOver: false,
       gameOverFinalized: false,
@@ -896,18 +898,45 @@
       return material.cap[capIndex];
     }
 
+    function orderMaterialCountForWave(wave) {
+      if (!Number.isSafeInteger(wave) || wave < 1) {
+        throw new RangeError("Wave must be a positive safe integer.");
+      }
+      if (wave >= 7) return 3;
+      return wave >= 4 ? 2 : 1;
+    }
+
+    function chooseOrderMaterials(count, random) {
+      const available = [...materialDefinitions];
+      for (let index = available.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [available[index], available[swapIndex]] = [available[swapIndex], available[index]];
+      }
+      return available.slice(0, count);
+    }
+
     function createOrder(orderedMaterial, wave = state.wave, random = Math.random) {
-      const material = orderedMaterial ?? materialDefinitions[Math.floor(random() * materialDefinitions.length)];
+      const materials = orderedMaterial
+        ? [orderedMaterial]
+        : chooseOrderMaterials(orderMaterialCountForWave(wave), random);
       const bundleCount = Math.min(2 + Math.floor((wave - 1) / 2), 6);
-      let selected;
-      let target;
-      do {
-        selected = Array.from({ length: bundleCount }, () =>
-          material.bundles[Math.floor(random() * material.bundles.length)]
-        );
-        target = selected.reduce((sum, size) => sum + size, 0);
-      } while (target > targetCap(material, wave));
-      return { materialId: material.id, target };
+      if (bundleCount < materials.length) {
+        throw new RangeError("Order must have at least one bundle per material.");
+      }
+      const bundleCounts = materials.map(() => 1);
+      for (let remaining = bundleCount - materials.length; remaining > 0; remaining -= 1) {
+        bundleCounts[Math.floor(random() * materials.length)] += 1;
+      }
+      const requirements = materials.map((material, index) => {
+        let target;
+        do {
+          target = Array.from({ length: bundleCounts[index] }, () =>
+            material.bundles[Math.floor(random() * material.bundles.length)]
+          ).reduce((sum, size) => sum + size, 0);
+        } while (target > targetCap(material, wave));
+        return { materialId: material.id, target, bundleCount: bundleCounts[index] };
+      });
+      return { requirements, bundleCount };
     }
 
     function announce(message) {
@@ -932,15 +961,21 @@
       return Math.abs(loaded - target) / target * 100;
     }
 
-    function countWrongMaterialBundles(bundles, orderedMaterialId) {
-      if (!Array.isArray(bundles) || typeof orderedMaterialId !== "string") {
-        throw new TypeError("Bundles and an ordered material are required.");
+    function countWrongMaterialBundles(bundles, orderedMaterialIds) {
+      const requiredMaterialIds = Array.isArray(orderedMaterialIds)
+        ? orderedMaterialIds
+        : [orderedMaterialIds];
+      if (!Array.isArray(bundles) ||
+        !requiredMaterialIds.length ||
+        !requiredMaterialIds.every((materialId) => typeof materialId === "string")) {
+        throw new TypeError("Bundles and ordered materials are required.");
       }
+      const requiredMaterials = new Set(requiredMaterialIds);
       return bundles.reduce((count, bundle) => {
         if (!bundle || typeof bundle.materialId !== "string") {
           throw new TypeError("Every bundle must identify its material.");
         }
-        return count + (bundle.materialId === orderedMaterialId ? 0 : 1);
+        return count + (requiredMaterials.has(bundle.materialId) ? 0 : 1);
       }, 0);
     }
 
@@ -959,8 +994,7 @@
       return 35;
     }
 
-    function calculateShipmentDamage(loaded, target, wrongCount) {
-      const errorPercent = calculateErrorPercent(loaded, target);
+    function calculateDamageForErrorPercent(errorPercent, wrongCount) {
       const quantityDamage = calculateQuantityDamage(errorPercent);
       const wrongMaterialDamage = calculateWrongMaterialDamage(wrongCount);
       return {
@@ -969,6 +1003,10 @@
         wrongMaterialDamage,
         totalDamage: quantityDamage + wrongMaterialDamage
       };
+    }
+
+    function calculateShipmentDamage(loaded, target, wrongCount) {
+      return calculateDamageForErrorPercent(calculateErrorPercent(loaded, target), wrongCount);
     }
 
     function clampHpAfterDamage(hp, damage) {
@@ -1013,26 +1051,71 @@
     }
 
     function loadTotals(truck) {
-      let matching = 0;
-      let matchingCount = 0;
+      if (!Array.isArray(truck.order.requirements) || truck.order.requirements.length === 0) {
+        throw new TypeError("Truck order must contain material requirements.");
+      }
+      const matchingByMaterial = Object.create(null);
+      const matchingCountByMaterial = Object.create(null);
+      let target = 0;
+      for (const requirement of truck.order.requirements) {
+        if (typeof requirement.materialId !== "string" ||
+          !Number.isSafeInteger(requirement.target) ||
+          requirement.target <= 0 ||
+          Object.hasOwn(matchingByMaterial, requirement.materialId)) {
+          throw new RangeError("Truck material requirements are invalid.");
+        }
+        matchingByMaterial[requirement.materialId] = 0;
+        matchingCountByMaterial[requirement.materialId] = 0;
+        target += requirement.target;
+        if (!Number.isSafeInteger(target)) {
+          throw new RangeError("Combined order target exceeds the safe integer range.");
+        }
+      }
       for (const bundle of truck.bundles) {
         if (!Number.isSafeInteger(bundle.size) || bundle.size <= 0) {
           throw new RangeError("Bundle quantity must be a positive safe integer.");
         }
-        if (bundle.materialId === truck.order.materialId) {
-          matching += bundle.size;
-          matchingCount += 1;
-          if (!Number.isSafeInteger(matching)) {
+        if (Object.hasOwn(matchingByMaterial, bundle.materialId)) {
+          matchingByMaterial[bundle.materialId] += bundle.size;
+          matchingCountByMaterial[bundle.materialId] += 1;
+          if (!Number.isSafeInteger(matchingByMaterial[bundle.materialId]) ||
+            !Number.isSafeInteger(matchingCountByMaterial[bundle.materialId])) {
             throw new RangeError("Matching load exceeds the safe integer range.");
           }
         }
       }
-      const wrongCount = countWrongMaterialBundles(truck.bundles, truck.order.materialId);
-      return { matching, matchingCount, wrongCount };
+      const requirementTotals = truck.order.requirements.map((requirement) => ({
+        ...requirement,
+        matching: matchingByMaterial[requirement.materialId],
+        matchingCount: matchingCountByMaterial[requirement.materialId]
+      }));
+      const matching = requirementTotals.reduce((sum, requirement) => sum + requirement.matching, 0);
+      const matchingCount = requirementTotals.reduce((sum, requirement) => sum + requirement.matchingCount, 0);
+      const totalError = requirementTotals.reduce((sum, requirement) =>
+        sum + Math.abs(requirement.matching - requirement.target), 0);
+      if (!Number.isSafeInteger(matching) ||
+        !Number.isSafeInteger(matchingCount) ||
+        !Number.isSafeInteger(totalError)) {
+        throw new RangeError("Combined load exceeds the safe integer range.");
+      }
+      const wrongCount = countWrongMaterialBundles(
+        truck.bundles,
+        truck.order.requirements.map((requirement) => requirement.materialId)
+      );
+      return {
+        matching,
+        target,
+        matchingCount,
+        wrongCount,
+        errorPercent: totalError / target * 100,
+        requirementTotals
+      };
     }
 
     function isExactLoad(truck, totals = loadTotals(truck)) {
-      return totals.matching === truck.order.target && totals.wrongCount === 0;
+      return totals.requirementTotals.every((requirement) =>
+        requirement.matching === requirement.target
+      ) && totals.wrongCount === 0;
     }
 
     function calculateWaveTimerSeconds(timerType, pace, wave) {
@@ -1077,11 +1160,15 @@
     function handleTruckTimeout(gameState, truck) {
       if (!gameState.trucks.some((waitingTruck) => waitingTruck.id === truck.id)) return null;
       const totals = loadTotals(truck);
-      const errorPercent = calculateErrorPercent(totals.matching, truck.order.target);
+      const errorPercent = totals.errorPercent;
       const timeouts = gameState.timeouts + 1;
       if (!Number.isSafeInteger(timeouts)) throw new RangeError("Timeout count exceeds the safe integer range.");
 
       gameState.hp = clampHpAfterDamage(gameState.hp, 30);
+      gameState.truckInputBlockedUntil = Math.max(
+        gameState.truckInputBlockedUntil,
+        gameState.runTimeMs + 1
+      );
       gameState.timeouts = timeouts;
       gameState.streak = 0;
       gameState.worstMistakeErrorPercent = Math.max(gameState.worstMistakeErrorPercent, errorPercent);
@@ -1130,7 +1217,14 @@
     }
 
     function createShipmentSignature(truck, totals) {
-      return `${truck.id}|${totals.matchingCount}|${totals.wrongCount}`;
+      const materialCounts = totals.requirementTotals
+        .map(({ materialId, matchingCount }) => `${materialId}:${matchingCount}`)
+        .join(",");
+      return `${truck.id}|${materialCounts}|${totals.wrongCount}`;
+    }
+
+    function canInteractWithTruck(gameState = state) {
+      return gameState.runTimeMs >= gameState.truckInputBlockedUntil;
     }
 
     function resolveShipment(gameState, truck, now) {
@@ -1138,7 +1232,7 @@
       if (!Number.isSafeInteger(now) || now < 0) return { type: "invalid-time" };
 
       const totals = loadTotals(truck);
-      const damage = calculateShipmentDamage(totals.matching, truck.order.target, totals.wrongCount);
+      const damage = calculateDamageForErrorPercent(totals.errorPercent, totals.wrongCount);
       const isExact = isExactLoad(truck, totals);
 
       if (!isExact) {
@@ -1183,13 +1277,31 @@
       gameState.exactShipments = exactShipments;
       gameState.streak = streak;
       gameState.wave = calculateWaveForOrders(ordersCompleted);
+      gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
       return { type: "exact", points, score };
     }
 
     function tryAutoShipExactLoad(truck) {
       if (!isExactLoad(truck)) return false;
       state.activeTruckId = truck.id;
-      handleShipTruck();
+      handleShipTruck(true);
+      return true;
+    }
+
+    function prepareTruckInteraction(truck) {
+      tickRunTimer();
+      if (state.gameOver) {
+        announce("The run has ended. Return to the title to start another run.");
+        return false;
+      }
+      if (!canInteractWithTruck()) {
+        announce("Truck controls are briefly unavailable immediately after a timeout.");
+        return false;
+      }
+      if (!state.trucks.some((waitingTruck) => waitingTruck.id === truck.id)) {
+        announce("That truck has already left the bay.");
+        return false;
+      }
       return true;
     }
 
@@ -1215,7 +1327,7 @@
     function focusKey(key) {
       if (!key) return;
       const element = document.querySelector(`[data-focus-key="${CSS.escape(key)}"]`);
-      if (element) element.focus();
+      if (element) element.focus({ preventScroll: true });
     }
 
     function renderTrucks() {
@@ -1224,13 +1336,20 @@
       );
       truckBay.replaceChildren();
       for (const [index, truck] of state.trucks.entries()) {
-        const material = materialDefinitions.find((item) => item.id === truck.order.materialId);
         const totals = loadTotals(truck);
+        const orderMaterials = truck.order.requirements.map((requirement) => ({
+          ...requirement,
+          material: materialDefinitions.find((item) => item.id === requirement.materialId),
+          load: totals.requirementTotals.find((item) => item.materialId === requirement.materialId)
+        }));
         const card = document.createElement("article");
         card.className = `truck-card${truck.id === state.activeTruckId ? " is-active" : ""}`;
         card.dataset.truckId = truck.id;
         if (!existingTruckIds.has(truck.id)) card.classList.add("truck-entering");
-        card.setAttribute("aria-label", `Truck ${index + 1} of 3, order for ${material.name}`);
+        card.setAttribute(
+          "aria-label",
+          `Truck ${index + 1} of 3, order for ${orderMaterials.map(({ material }) => material.name).join(" and ")}`
+        );
 
         const select = document.createElement("button");
         select.type = "button";
@@ -1244,13 +1363,19 @@
         ticket.className = "order-ticket";
         const orderLabel = document.createElement("p");
         orderLabel.textContent = "Order";
-        const materialLabel = document.createElement("p");
-        materialLabel.className = "order-material";
-        materialLabel.textContent = material.name;
-        const targetLabel = document.createElement("p");
-        targetLabel.className = "order-target";
-        targetLabel.textContent = formatQuantity(truck.order.target, material.unit);
-        ticket.append(orderLabel, materialLabel, targetLabel);
+        ticket.append(orderLabel);
+        for (const { material, target } of orderMaterials) {
+          const requirement = document.createElement("div");
+          requirement.className = "order-requirement";
+          const materialLabel = document.createElement("p");
+          materialLabel.className = "order-material";
+          materialLabel.textContent = material.name;
+          const targetLabel = document.createElement("p");
+          targetLabel.className = "order-target";
+          targetLabel.textContent = formatQuantity(target, material.unit);
+          requirement.append(materialLabel, targetLabel);
+          ticket.append(requirement);
+        }
 
         const patience = document.createElement("div");
         patience.className = "patience";
@@ -1275,7 +1400,9 @@
 
         const summary = document.createElement("p");
         summary.className = "load-summary";
-        summary.textContent = `Loaded: ${formatQuantity(totals.matching, material.unit)} of ${formatQuantity(truck.order.target, material.unit)}`;
+        summary.textContent = `Loaded: ${orderMaterials.map(({ material, load, target }) =>
+          `${material.name}: ${formatQuantity(load.matching, material.unit)} of ${formatQuantity(target, material.unit)}`
+        ).join(" · ")}`;
 
         const bed = document.createElement("div");
         bed.className = "truck-bed";
@@ -1295,6 +1422,7 @@
           chip.setAttribute("aria-label", `Remove ${formatQuantity(bundle.size, bundleMaterial.unit)} ${bundleMaterial.name} bundle from truck ${index + 1}`);
           chip.addEventListener("click", (event) => {
             event.stopPropagation();
+            if (!prepareTruckInteraction(truck)) return;
             truck.bundles = truck.bundles.filter((item) => item.id !== bundle.id);
             renderGame(`truck-${truck.id}`);
             if (tryAutoShipExactLoad(truck)) return;
@@ -1311,7 +1439,7 @@
         bed.append(chips, hint, wrong);
         card.append(select, ticket, patience, summary, bed);
         card.addEventListener("click", () => {
-          if (state.gameOver) return;
+          if (!prepareTruckInteraction(truck)) return;
           if (state.selectedBundleId) {
             const definition = findBundleDefinition(state.selectedBundleId);
             if (definition) {
@@ -1429,14 +1557,12 @@
     }
 
     function addBundle(truck, definition, message) {
-      if (state.gameOver) {
-        announce("The run has ended. Return to the title to start another run.");
-        return;
-      }
+      if (!prepareTruckInteraction(truck)) return;
       if (!Number.isSafeInteger(definition.size) || definition.size <= 0) {
         announce("Bundle could not be loaded because its quantity is invalid.");
         return;
       }
+      state.activeTruckId = truck.id;
       truck.bundles.push({ id: `bundle-${state.nextBundleId++}`, materialId: definition.material.id, size: definition.size });
       state.selectedBundleId = null;
       renderGame(`truck-${truck.id}`);
@@ -1447,10 +1573,7 @@
     function handleDrop(event, truck) {
       event.preventDefault();
       event.stopPropagation();
-      if (state.gameOver) {
-        announce("The run has ended. Return to the title to start another run.");
-        return;
-      }
+      if (!prepareTruckInteraction(truck)) return;
       const bundleId = event.dataTransfer.getData("text/plain");
       const definition = findBundleDefinition(bundleId);
       if (!definition) {
@@ -1462,7 +1585,16 @@
       addBundle(truck, definition, `Loaded ${formatQuantity(definition.size, definition.material.unit)} ${definition.material.name} into truck ${state.trucks.indexOf(truck) + 1}.`);
     }
 
-    function handleShipTruck() {
+    function handleShipTruck(isAutomatic = false) {
+      if (!isAutomatic) tickRunTimer();
+      if (state.gameOver) {
+        announce("The run has ended. Return to the title to start another run.");
+        return;
+      }
+      if (!isAutomatic && !canInteractWithTruck()) {
+        announce("Truck controls are briefly unavailable immediately after a timeout.");
+        return;
+      }
       const truck = activeTruck();
       if (!truck) {
         announce("Select a truck before shipping an order.");
@@ -1520,6 +1652,7 @@
         timeouts: 0,
         worstMistakeErrorPercent: 0,
         shipCooldownUntil: 0,
+        truckInputBlockedUntil: 0,
         lastAcceptedBadSignature: null,
         gameOver: false,
         isPaused: false,
@@ -1537,7 +1670,7 @@
     function createValidationTruck(id, target, bundles, patienceSecondsLeft = 0) {
       return {
         id,
-        order: { materialId: "lumber", target },
+        order: { requirements: [{ materialId: "lumber", target }] },
         bundles,
         patienceSecondsLeft
       };
@@ -1561,6 +1694,7 @@
         score: state.score,
         hp: state.hp,
         runTimeMs: state.runTimeMs,
+        truckInputBlockedUntil: state.truckInputBlockedUntil,
         spawnRemainingMs: state.spawnRemainingMs,
         wave: state.wave,
         streak: state.streak,
@@ -1583,6 +1717,33 @@
         isExactLoad(exactLoad) &&
         !isExactLoad(exactLoadWithWrongMaterial) &&
         !isExactLoad(shortLoad));
+      const multiMaterialOrder = {
+        requirements: [
+          { materialId: "lumber", target: 10 },
+          { materialId: "concrete", target: 20 }
+        ]
+      };
+      const exactMultiMaterialLoad = {
+        order: multiMaterialOrder,
+        bundles: [
+          { materialId: "lumber", size: 10 },
+          { materialId: "concrete", size: 20 }
+        ]
+      };
+      const shortMultiMaterialLoad = {
+        order: multiMaterialOrder,
+        bundles: [
+          { materialId: "lumber", size: 8 },
+          { materialId: "concrete", size: 10 },
+          { materialId: "rebar", size: 1 }
+        ]
+      };
+      const multiMaterialTotals = loadTotals(shortMultiMaterialLoad);
+      check("Multi-material orders require every target and use weighted aggregate error",
+        isExactLoad(exactMultiMaterialLoad) &&
+        !isExactLoad(shortMultiMaterialLoad) &&
+        multiMaterialTotals.errorPercent === 40 &&
+        multiMaterialTotals.wrongCount === 1);
       const exactDuringCooldownState = createValidationState({ shipCooldownUntil: 500 });
       const exactDuringCooldownResult = resolveShipment(
         exactDuringCooldownState,
@@ -1676,22 +1837,23 @@
         gameOverSummary.ordersFilled === 2 && gameOverSummary.accuracy === 50 &&
         gameOverSummary.worstMistakeErrorPercent === 55.5);
       check("Pace and wave timer formulas honor starts, reductions, and floors",
-        calculateWaveTimerSeconds("patience", "Relaxed", 1) === 40 &&
-        calculateWaveTimerSeconds("patience", "Standard", 1) === 30 &&
-        calculateWaveTimerSeconds("patience", "Relaxed", 2) === 38 &&
-        calculateWaveTimerSeconds("patience", "Standard", 2) === 27 &&
-        calculateWaveTimerSeconds("patience", "Relaxed", 100) === 20 &&
+        calculateWaveTimerSeconds("patience", "Relaxed", 1) === 30 &&
+        calculateWaveTimerSeconds("patience", "Standard", 1) === 20 &&
+        calculateWaveTimerSeconds("patience", "Relaxed", 2) === 27 &&
+        calculateWaveTimerSeconds("patience", "Standard", 2) === 17 &&
+        calculateWaveTimerSeconds("patience", "Relaxed", 100) === 12 &&
+        calculateWaveTimerSeconds("patience", "Standard", 100) === 8 &&
         calculateWaveTimerSeconds("spawn", "Standard", 100) === 5);
       const expiredTruck = {
         id: "expired",
-        order: { materialId: "lumber", target: 10 },
+        order: { requirements: [{ materialId: "lumber", target: 10 }] },
         bundles: [],
         patienceDurationMs: 30000,
         patienceRemainingMs: 1000
       };
       const remainingTruck = {
         id: "remaining",
-        order: { materialId: "lumber", target: 10 },
+        order: { requirements: [{ materialId: "lumber", target: 10 }] },
         bundles: [],
         patienceDurationMs: 30000,
         patienceRemainingMs: 5000
@@ -1702,6 +1864,8 @@
         spawnRemainingMs: 12000
       });
       const timeoutAdvance = advanceRunTimers(timeoutState, 1000);
+      const shipBlockedImmediatelyAfterTimeout = !canInteractWithTruck(timeoutState);
+      timeoutState.runTimeMs += 1;
       check("Timeout damages once, counts the event, and selects the oldest remaining truck",
         timeoutAdvance.timeouts.length === 1 &&
         timeoutState.hp === 70 &&
@@ -1709,7 +1873,9 @@
         timeoutState.streak === 0 &&
         timeoutState.worstMistakeErrorPercent === 100 &&
         timeoutState.activeTruckId === "remaining" &&
-        timeoutState.trucks[0].patienceRemainingMs === 4000);
+        timeoutState.trucks[0].patienceRemainingMs === 4000 &&
+        shipBlockedImmediatelyAfterTimeout &&
+        canInteractWithTruck(timeoutState));
       const nonActiveTimeoutState = createValidationState({
         activeTruckId: "still-active",
         trucks: [
@@ -1728,7 +1894,7 @@
       const fullBayState = createValidationState({
         trucks: ["bay-a", "bay-b", "bay-c"].map((id) => ({
           id,
-          order: { materialId: "lumber", target: 10 },
+          order: { requirements: [{ materialId: "lumber", target: 10 }] },
           bundles: [],
           patienceDurationMs: 30000,
           patienceRemainingMs: 30000
@@ -1799,16 +1965,21 @@
         JSON.stringify(negativePatienceState) === negativePatienceBefore &&
         negativePatienceState.hp === 100 &&
         negativePatienceState.timeouts === 0);
-      const generatedOrdersPass = [1, 2, 3, 4, 7, 9, 10, 12].every((wave) =>
-        materialDefinitions.every((material) => {
-          const bundleCount = Math.min(2 + Math.floor((wave - 1) / 2), 6);
-          const order = createOrder(material, wave, () => .2);
-          return order.materialId === material.id &&
-            order.target === material.bundles[1] * bundleCount &&
-            order.target <= targetCap(material, wave);
-        })
-      );
-      check("Controlled orders use expected bundle counts and stay within caps across waves",
+      const generatedOrdersPass = [1, 2, 3, 4, 6, 7, 9, 10, 12].every((wave) => {
+        const order = createOrder(undefined, wave, () => .2);
+        const expectedBundleCount = Math.min(2 + Math.floor((wave - 1) / 2), 6);
+        const expectedMaterialCount = orderMaterialCountForWave(wave);
+        const materialIds = order.requirements.map((requirement) => requirement.materialId);
+        return order.bundleCount === expectedBundleCount &&
+          order.requirements.length === expectedMaterialCount &&
+          new Set(materialIds).size === expectedMaterialCount &&
+          order.requirements.reduce((sum, requirement) => sum + requirement.bundleCount, 0) === expectedBundleCount &&
+          order.requirements.every((requirement) => {
+            const material = materialDefinitions.find((item) => item.id === requirement.materialId);
+            return requirement.bundleCount >= 1 && requirement.target <= targetCap(material, wave);
+          });
+      });
+      check("Controlled orders add materials by wave and stay within bundle and target caps",
         generatedOrdersPass);
 
       const exactState = createValidationState({ streak: 1 });
@@ -1817,7 +1988,8 @@
       check("Exact shipment scores using pre-shipment streak and remaining patience",
         exactResult.type === "exact" && exactResult.points === 115 &&
         exactState.score === 115 && exactState.streak === 2 &&
-        exactState.exactShipments === 1 && exactState.ordersCompleted === 1);
+        exactState.exactShipments === 1 && exactState.ordersCompleted === 1 &&
+        exactState.spawnRemainingMs === calculateSpawnIntervalMs("Standard", exactState.wave));
 
       const waveState = createValidationState();
       for (let index = 0; index < 3; index += 1) {
@@ -1858,6 +2030,27 @@
       const switchedBackResult = resolveShipment(switchedState, switchedTruck, 1500);
       check("Switching away and back without a new submission preserves the signature",
         switchedBackResult.type === "unchanged");
+      const multiSignatureState = createValidationState();
+      const multiSignatureOrder = {
+        requirements: [
+          { materialId: "lumber", target: 10 },
+          { materialId: "concrete", target: 20 }
+        ]
+      };
+      const firstMultiSignatureTruck = {
+        id: "multi-signature",
+        order: multiSignatureOrder,
+        bundles: [{ materialId: "lumber", size: 1 }]
+      };
+      const changedMultiSignatureTruck = {
+        id: "multi-signature",
+        order: multiSignatureOrder,
+        bundles: [{ materialId: "concrete", size: 1 }]
+      };
+      const firstMultiSignatureResult = resolveShipment(multiSignatureState, firstMultiSignatureTruck, 1000);
+      const changedMultiSignatureResult = resolveShipment(multiSignatureState, changedMultiSignatureTruck, 1500);
+      check("Bad-load signatures distinguish matching counts by required material",
+        firstMultiSignatureResult.type === "bad" && changedMultiSignatureResult.type === "bad");
       const largeWrongDamage = calculateWrongMaterialDamage(Number.MAX_SAFE_INTEGER);
       check("Large safe wrong-material counts remain finite and lethal damage clamps",
         Number.isFinite(largeWrongDamage) && clampHpAfterDamage(100, largeWrongDamage) === 0);
@@ -1870,6 +2063,7 @@
         score: state.score,
         hp: state.hp,
         runTimeMs: state.runTimeMs,
+        truckInputBlockedUntil: state.truckInputBlockedUntil,
         spawnRemainingMs: state.spawnRemainingMs,
         wave: state.wave,
         streak: state.streak,
@@ -1956,6 +2150,7 @@
       state.timeouts = 0;
       state.worstMistakeErrorPercent = 0;
       state.shipCooldownUntil = 0;
+      state.truckInputBlockedUntil = 0;
       state.lastAcceptedBadSignature = null;
       state.gameOver = false;
       state.gameOverFinalized = false;
@@ -1988,6 +2183,7 @@
       const selectedPace = state.activePace;
       state.activePace = null;
       state.isPaused = false;
+      state.truckInputBlockedUntil = 0;
       state.trucks = [];
       state.activeTruckId = null;
       state.selectedBundleId = null;
@@ -2027,8 +2223,13 @@
     window.runSpecValidation = runSpecValidation;
 
     document.getElementById("clear-truck-button").addEventListener("click", () => {
+      tickRunTimer();
       if (state.gameOver) {
         announce("The run has ended. Return to the title to start another run.");
+        return;
+      }
+      if (!canInteractWithTruck()) {
+        announce("Truck controls are briefly unavailable immediately after a timeout.");
         return;
       }
       const truck = activeTruck();
@@ -2043,7 +2244,7 @@
       announce(`Cleared ${removed} ${removed === 1 ? "bundle" : "bundles"} from the active truck.`);
     });
 
-    shipButton.addEventListener("click", handleShipTruck);
+    shipButton.addEventListener("click", () => handleShipTruck());
 
     startButton.addEventListener("click", () => {
       const selectedPace = document.querySelector('input[name="pace"]:checked');

@@ -100,3 +100,17 @@
 - **Summary:** Changed exact orders to score and depart automatically when the matching load is complete, with the next waiting truck selected. Incorrect loads still require submission; removing wrong material can complete an exact load.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; all 31 embedded checks passed. Browser checks confirmed automatic scoring/departure and next-truck selection, and that wrong-material loads wait until corrected.
+
+## 2026-12-03 17:24:52 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  does the patience go down? if so, by how much?
+  do trucks ever have more than one material on their order at a time?
+  why does the screen go to the top everytime you put a material in the order?
+  when you finish the last order on the screen, the space where the truck is should remain open.
+  start the game with a shorter patience time. make the order more complicated as waves go on. also make the patience shorter faster as the waves go.
+  ```
+- **Summary:** Shortened starting patience, increased wave-based patience decay, added multi-material orders from later waves, fixed focus-related scrolling, kept a completed bay slot open for a full spawn interval, and fixed same-tick timeout inputs.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; all 33 embedded checks passed. Browser checks verified multi-material order display/loading, automatic scoring/departure and spawn reset, scroll preservation, the timeout race guard, and the 360 px mobile layout. Physical-device, long-session, and assistive-technology cases remain unverified.
