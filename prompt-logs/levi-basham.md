@@ -124,3 +124,13 @@
 - **Summary:** Changed new runs, restarts, and Play Again to fill all three truck bays immediately, then continue using the existing wave-based spawn interval.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
 - **Worked:** Yes; all 34 embedded checks passed. Browser checks confirmed three trucks start with full patience timers, the spawn interval remains unchanged, and a full bay does not receive a fourth truck.
+
+## 2026-12-03 18:05:24 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  dont restart the new truck timer when an order gets completed
+  ```
+- **Summary:** Kept the existing spawn countdown unchanged when an exact order completes and updated the specification and validation check.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`; `prompts.md`.
+- **Worked:** Yes; all 34 embedded checks passed. Browser validation confirmed an exact shipment preserves the remaining 3210 ms on the spawn countdown.

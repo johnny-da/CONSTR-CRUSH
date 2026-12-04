@@ -1285,7 +1285,6 @@
       gameState.exactShipments = exactShipments;
       gameState.streak = streak;
       gameState.wave = calculateWaveForOrders(ordersCompleted);
-      gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
       return { type: "exact", points, score };
     }
 
@@ -2011,14 +2010,14 @@
       check("Controlled orders add materials by wave and stay within bundle and target caps",
         generatedOrdersPass);
 
-      const exactState = createValidationState({ streak: 1 });
+      const exactState = createValidationState({ streak: 1, spawnRemainingMs: 4321 });
       const exactTruck = createValidationTruck("exact", 100, [{ materialId: "lumber", size: 100 }], 1);
       const exactResult = resolveShipment(exactState, exactTruck, 1000);
       check("Exact shipment scores using pre-shipment streak and remaining patience",
         exactResult.type === "exact" && exactResult.points === 115 &&
         exactState.score === 115 && exactState.streak === 2 &&
         exactState.exactShipments === 1 && exactState.ordersCompleted === 1 &&
-        exactState.spawnRemainingMs === calculateSpawnIntervalMs("Standard", exactState.wave));
+        exactState.spawnRemainingMs === 4321);
 
       const waveState = createValidationState();
       for (let index = 0; index < 3; index += 1) {

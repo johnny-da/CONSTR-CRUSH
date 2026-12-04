@@ -119,3 +119,9 @@
 - **Asked:** when the correct amount of material is loaded in a truck/order give the score and let the order move off screen for the next one
 - **Changed:** Updated `index.html` to automatically score and ship exact loads, and updated `spec.md` to document the behavior and its validation cases.
 - **Worked:** Yes; the 31 embedded checks passed and browser interactions confirmed automatic completion, next-truck selection, and no completion while wrong material remains loaded.
+
+## 2026-12-03
+- **Entered by:** Levi Basham
+- **Asked:** Do not restart the new-truck timer when an order is completed.
+- **Changed:** Updated `index.html` so exact shipments preserve the current spawn countdown and `spec.md` to document and validate it.
+- **Worked:** Yes; all 34 embedded checks passed and browser validation confirmed the remaining spawn time was unchanged after an exact shipment.
