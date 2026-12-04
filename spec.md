@@ -84,8 +84,8 @@ Every accepted bad submission, timeout, and exact shipment counts once toward th
 - **Correct order:** As soon as every required material's matching bundles equal its target and there are no wrong-material bundles, the truck bounces happily, a green checkmark appears, and a "+points" pop-up floats up as the truck drives away.
 - **Wrong order or timeout:** The contractor shakes, the screen flashes red, a "-HP" number pops up, and (on timeout) the truck drives off angry.
 - **HUD:** Score, high score, wave, streak/multiplier, orders completed, life bar, and each truck's order ticket listing every required material, target, and unit.
-- **Order overview:** A distinct, prominent box directly above the truck-order section displays score, life, wave, and next-truck countdown.
-- **Running total:** The active truck shows each required material's loaded and target quantities with units, and updates as bundles are added or removed.
+- **Order overview:** A distinct, prominent box directly above the truck-order section displays score, life, next-truck countdown with a patience-style remaining-time bar, and wave, in that order. The bar's accessible value tracks the countdown.
+- **Truck selection and load display:** Truck buttons show the truck number only; active selection is indicated by the existing blue treatment and `aria-pressed` state, while inactive buttons remain yellow. The order ticket shows required target quantities and units, and the bed shows loaded bundles as material-coded chips. Do not show a textual loaded-total summary or wrong-material count in the bed.
 - **Game over summary:** Final score, high score, orders filled, accuracy %, and a "worst mistake" line. Worst mistake is the largest quantity Error % from an accepted bad ship attempt or timeout; an empty truck is 100% error for this statistic.
 - **Sound:** Short honk and ding effects are generated in code. No audio files are used. A visible mute control is available on title and in-game screens.
 - **Animation timing:** Ordinary feedback animations must last no more than 1 second. The final lethal truck animation may last up to 5 seconds, but the game ends and the game-over summary is shown after that animation completes. The UI may use shorter durations for responsiveness and must disable nonessential motion when reduced-motion mode is enabled.
@@ -140,7 +140,7 @@ Loaded quantity and mixed materials
 
 Add and remove bundles of matching and nonmatching materials, including multiple bundles of the same size.
 
-Each ordered material's running total includes only its matching bundles, updates after every add/remove/clear, and displays the correct unit. Wrong materials remain visible as loaded but do not increase any matching total.
+Each ordered material's loaded quantity is calculated only from its matching bundles. Wrong materials remain visible as material-coded chips but do not increase ordered quantities. Truck cards show no "Loaded: ..." summary or red wrong-material text in the drop area.
 
 V4
 
@@ -238,7 +238,7 @@ Mouse, touch, and keyboard workflows
 
 Place, remove, clear, select, and ship bundles using mouse drag-and-drop, touch tap-to-place, and keyboard only. Drag loaded correct and wrong bundles from a truck to their matching material stack to remove them; drop yard bundles outside a truck and confirm they slide back to stock. Test Tab/Shift+Tab and arrow navigation within groups; activate controls with Enter and Space.
 
-Each method performs the same game action once. Focus is visible and reaches bundle buttons, trucks, loaded chips, Clear, and Ship. Loading or removing a bundle preserves the page's scroll position instead of jumping to the top. Invalid drag drops slide the dragged bundle back to its source without changing the order. Rapid taps/keypresses must not duplicate a bundle or shipment.
+Each method performs the same game action once. Focus is visible and reaches bundle buttons, trucks, loaded chips, Clear, and Ship. Loading or removing a bundle preserves the page's scroll position instead of jumping to the top. Invalid drag drops slide the dragged bundle back to its source without changing the order. Truck buttons omit the words "Active" and "Select" while selection remains clear through blue/yellow styling and `aria-pressed`. The bed has no red wrong-material count or "Loaded: ..." summary. Rapid taps/keypresses must not duplicate a bundle or shipment.
 
 V15
 
@@ -246,7 +246,7 @@ Touch targets and narrow screens
 
 Check desktop, tablet, 600 px, and 360 px-wide mobile layouts, portrait and landscape. Measure interactive targets and truck-card overflow.
 
-No essential control is clipped or overlaps another; all touch targets are at least 44 × 44 px. Desktop and tablet may show three trucks across the bay at approximately 12.5% width. Below 600 px, cards stack or expand wider in a readable bay without hiding order, unit, load, or patience information. Repeatedly add remove controls to confirm no fixed-width overflow.
+No essential control is clipped or overlaps another; all touch targets are at least 44 × 44 px. Desktop and tablet may show three trucks across the bay at approximately 12.5% width. Below 600 px, cards stack or expand wider in a readable bay without hiding order, unit, loaded bundle chips, or patience information. Repeatedly add remove controls to confirm no fixed-width overflow.
 
 V16
 
@@ -260,7 +260,7 @@ V17
 
 Screens and pace selection
 
-Check title, gameplay, pause, and game-over screens; choose each pace and play through several waves. Confirm the separate score/life/wave/next-truck box sits directly above the order section. Try to change pace during play and from pause.
+Check title, gameplay, pause, and game-over screens; choose each pace and play through several waves. Confirm the separate score/life/next-truck/wave box sits directly above the order section and the next-truck countdown has a patience-style bar. Try to change pace during play and from pause.
 
 Title has the centered red block-font title/subtitle, 3-step guide, pace toggle, high score, and Start. Pause offers Resume/Restart and freezes play. Game over shows all required stats, navigation, and three-second confetti around a newly achieved high-score value. Pace is selectable only on title and affects timer values throughout the run.
 
@@ -352,6 +352,14 @@ Attempt test fixtures with a blank value, zero target, zero bundles, negative bu
 
 Blank, fractional, negative, non-finite, zero-target, and unsafe-integer fixtures or unsafe cumulative totals are rejected without changing game state; a zero bundle count is allowed and represents an empty load. Large finite safe-integer values remain exact, do not produce NaN or infinity, and all damage still clamps HP to 0. Large wrong-material counts produce finite damage values and do not bypass the game-over transition.
 
+V29
+
+Truck HUD and status-text cleanup
+
+Start a run and inspect the order overview and each truck card. Observe the next-truck countdown and bar as time elapses, after the bay empties, after a truck spawns, and after pause/resume. Load both matching and wrong-material bundles, then select another truck.
+
+The overview order is Score, Life, Next truck, Wave. The next-truck bar drains consistently with the displayed countdown and reflects the halved remaining countdown when the bay empties without resetting its full-interval baseline; full-bay retry and new-spawn resets remain synchronized. Truck buttons contain no "Active" or "Select" words, but active/inactive blue/yellow styles and `aria-pressed` state remain correct. The truck bed shows loaded chips without a red wrong-material count or "Loaded: ..." summary.
+
 Release evidence
 
 For each case, record pass/fail, browser/device and viewport, pace, relevant setup values, observed result, and a screenshot or short screen recording for visual or interaction checks. Log any mismatch with the case ID and steps to reproduce. Do not mark the build validated until all required cases pass and failures are corrected or documented as intentional specification changes. Manual playtests should also review pace balance, repeated bad-submission damage, score progression, and local-storage failure behavior as described in Design review.
@@ -421,7 +429,7 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 
 **Manual validation — directly mapped to the spec**
 - **V1–V2:** Check bundle units, wave-based order material counts, total bundle budgets, per-material caps, and solvability.
-- **V3:** Add, remove, and clear matching and wrong-material bundles; verify the running total.
+- **V3:** Add, remove, and clear matching and wrong-material bundles; verify loaded chips and ensure the removed summary/count text does not reappear.
 - **V4:** Complete exact loads without clicking Ship Truck; verify automatic departure, points, pre-shipment streak multiplier, and wave advancement.
 - **V5–V6:** Exercise quantity-error thresholds, wrong-material penalties, and combined damage.
 - **V7:** Verify cooldown, unchanged-signature blocking, changed-load retries, and recovery.
@@ -458,7 +466,7 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Reach game over by both shipment damage and timeout; verify final statistics and that no further events are counted during lethal feedback.
 - Test high scores across reloads, invalid saved values, and unavailable storage.
 - Check animations, mute, reduced motion, keyboard navigation, announcements, touch targets, and 360 px layout.
-- Run the expanded console checks and the applicable manual cases V8–V28, including boundary and rapid-input tests.
+- Run the expanded console checks and the applicable manual cases V8–V29, including boundary and rapid-input tests.
 
 ### Stage 6 — Documentation and deployment
 
@@ -470,7 +478,7 @@ For each case, record pass/fail, browser/device and viewport, pace, relevant set
 - Add the screenshot files and update the applicable prompt log.
 
 **Manual validation**
-- Rerun **all V1–V28** against the finished build and record the spec's required evidence; do not mark the release validated while cases fail.
+- Rerun **all V1–V29** against the finished build and record the spec's required evidence; do not mark the release validated while cases fail.
 - Review the README's screenshots, links, resources, and contribution reports with the team.
 - Open the live GitHub Pages URL and verify the deployed version loads and plays correctly, including persistence, responsive layout, and input controls. Investigate and fix any bugs found before declaring the release complete.
 

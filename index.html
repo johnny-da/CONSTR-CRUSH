@@ -345,6 +345,7 @@
     .patience-fill { display: block; width: 100%; height: 100%; background: #43834b; transition: width .1s linear, background-color .1s linear; }
     .patience-fill.is-warning { background: #dda72f; }
     .patience-fill.is-critical { background: #bd3028; }
+    .spawn-track { margin-top: 6px; }
     .order-ticket {
       min-height: 82px;
       padding: 10px 8px;
@@ -358,7 +359,6 @@
     .order-requirement + .order-requirement { padding-top: 7px; margin-top: 7px; border-top: 1px dashed #d6bd93; }
     .order-material { font-weight: 900; }
     .order-target { margin-top: 5px !important; font-size: 1.2rem; font-weight: 900; }
-    .load-summary { margin: 8px 0; font-size: .85rem; font-weight: 700; }
     .truck-bed {
       min-height: 112px;
       padding: 8px;
@@ -387,7 +387,6 @@
     .bundle-chip.lumber, .yard-bundle.lumber { border-color: #875322; background-color: #f4c671; }
     .bundle-chip.concrete, .yard-bundle.concrete { border-color: #5b6270; background-color: #d8dde3; }
     .bundle-chip.rebar, .yard-bundle.rebar { border-color: #315e68; background-color: #a9d2d3; }
-    .wrong-count { min-height: 1.2em; margin: 6px 0 0; color: #8d2921; font-size: .78rem; font-weight: 700; }
     .yard { padding-top: 2px; }
     .material-stacks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .material-stack {
@@ -548,8 +547,13 @@
             <span class="life-fill" id="life-bar-fill"></span>
           </div>
         </div>
+        <div class="run-stat">Next truck
+          <strong id="spawn-stat">Not running</strong>
+          <div class="patience-track spawn-track" id="spawn-bar" role="meter" aria-label="Next truck arrival" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="Not running">
+            <span class="patience-fill" id="spawn-bar-fill"></span>
+          </div>
+        </div>
         <p class="run-stat">Wave<strong class="wave-stat-value" id="wave-stat">1</strong></p>
-        <p class="run-stat">Next truck<strong id="spawn-stat">Not running</strong></p>
       </section>
       <h3 class="bay-heading" id="bay-heading">Waiting trucks</h3>
       <div class="truck-bay" id="truck-bay" aria-labelledby="bay-heading"></div>
@@ -620,6 +624,7 @@
       isPaused: false,
       runTimeMs: 0,
       spawnRemainingMs: 0,
+      spawnDurationMs: 0,
       trucks: [],
       activeTruckId: null,
       selectedBundleId: null,
@@ -652,6 +657,8 @@
     const ordersStat = document.getElementById("orders-stat");
     const accuracyStat = document.getElementById("accuracy-stat");
     const spawnStat = document.getElementById("spawn-stat");
+    const spawnBar = document.getElementById("spawn-bar");
+    const spawnBarFill = document.getElementById("spawn-bar-fill");
     waveStat.addEventListener("animationend", (event) => {
       if (event.animationName === "wave-level-up") waveStat.classList.remove("is-wave-advancing");
     });
@@ -1245,6 +1252,7 @@
         gameState.activeTruckId = truck.id;
       }
       gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
+      gameState.spawnDurationMs = gameState.spawnRemainingMs;
       return true;
     }
 
@@ -1318,6 +1326,7 @@
       if (gameState.spawnRemainingMs > 0) return { timeouts, spawned: false };
       if (gameState.trucks.length >= 3) {
         gameState.spawnRemainingMs = calculateSpawnIntervalMs(gameState.activePace, gameState.wave);
+        gameState.spawnDurationMs = gameState.spawnRemainingMs;
         return { timeouts, spawned: false };
       }
       return { timeouts, spawned: spawnTruck(gameState, random) };
@@ -1430,11 +1439,6 @@
       document.getElementById("clear-truck-button").disabled = state.gameOver;
       shipButton.disabled = state.gameOver || !activeTruck();
       document.getElementById("pause-button").disabled = state.gameOver;
-      spawnStat.textContent = state.isPaused
-        ? "Paused"
-        : state.gameOver
-          ? "Run ended"
-          : `${Math.ceil(state.spawnRemainingMs / 1000)} s`;
       updateTimerDisplays();
     }
 
@@ -1549,11 +1553,9 @@
       );
       truckBay.replaceChildren();
       for (const [index, truck] of state.trucks.entries()) {
-        const totals = loadTotals(truck);
         const orderMaterials = truck.order.requirements.map((requirement) => ({
           ...requirement,
-          material: materialDefinitions.find((item) => item.id === requirement.materialId),
-          load: totals.requirementTotals.find((item) => item.materialId === requirement.materialId)
+          material: materialDefinitions.find((item) => item.id === requirement.materialId)
         }));
         const card = document.createElement("article");
         card.className = `truck-card${truck.id === state.activeTruckId ? " is-active" : ""}`;
@@ -1570,7 +1572,7 @@
         select.dataset.focusKey = `truck-${truck.id}`;
         select.disabled = state.gameOver;
         select.setAttribute("aria-pressed", String(truck.id === state.activeTruckId));
-        select.textContent = `Truck ${index + 1} of 3${truck.id === state.activeTruckId ? " · Active" : " · Select"}`;
+        select.textContent = `Truck ${index + 1} of 3`;
 
         const ticket = document.createElement("div");
         ticket.className = "order-ticket";
@@ -1610,12 +1612,6 @@
         patienceFill.className = "patience-fill";
         patienceTrack.append(patienceFill);
         patience.append(patienceLabel, patienceTrack);
-
-        const summary = document.createElement("p");
-        summary.className = "load-summary";
-        summary.textContent = `Loaded: ${orderMaterials.map(({ material, load, target }) =>
-          `${material.name}: ${formatQuantity(load.matching, material.unit)} of ${formatQuantity(target, material.unit)}`
-        ).join(" · ")}`;
 
         const bed = document.createElement("div");
         bed.className = "truck-bed";
@@ -1657,11 +1653,8 @@
         const hint = document.createElement("p");
         hint.className = "drop-hint";
         hint.textContent = truck.bundles.length ? "Drag to matching stock or activate a chip to remove" : "Drop bundles here";
-        const wrong = document.createElement("p");
-        wrong.className = "wrong-count";
-        wrong.textContent = totals.wrongCount ? `Wrong-material bundles: ${totals.wrongCount}` : "No wrong-material bundles";
-        bed.append(chips, hint, wrong);
-        card.append(select, ticket, patience, summary, bed);
+        bed.append(chips, hint);
+        card.append(select, ticket, patience, bed);
         card.addEventListener("click", () => {
           if (!prepareTruckInteraction(truck)) return;
           if (state.selectedBundleId) {
@@ -1759,8 +1752,26 @@
         if (label) label.textContent = `${Math.ceil(truck.patienceRemainingMs / 1000)} s`;
       }
       if (state.screen === "gameplay") {
-        spawnStat.textContent = `${Math.ceil(state.spawnRemainingMs / 1000)} s`;
+        spawnStat.textContent = state.isPaused
+          ? "Paused"
+          : state.gameOver
+            ? "Run ended"
+            : `${Math.ceil(state.spawnRemainingMs / 1000)} s`;
       }
+      const spawnPercentage = state.spawnDurationMs > 0
+        ? Math.max(0, Math.min(100, state.spawnRemainingMs / state.spawnDurationMs * 100))
+        : 0;
+      spawnBarFill.style.width = `${spawnPercentage}%`;
+      spawnBarFill.classList.toggle("is-warning", spawnPercentage <= 60 && spawnPercentage > 30);
+      spawnBarFill.classList.toggle("is-critical", spawnPercentage <= 30);
+      spawnBar.setAttribute("aria-valuenow", String(Math.round(spawnPercentage)));
+      spawnBar.setAttribute("aria-valuetext", state.isPaused
+        ? "Paused"
+        : state.gameOver
+          ? "Run ended"
+          : state.spawnDurationMs > 0
+            ? `${Math.ceil(state.spawnRemainingMs / 1000)} seconds remaining`
+            : "Not running");
     }
 
     function findBundleDefinition(bundleId) {
@@ -1880,6 +1891,7 @@
         isPaused: false,
         runTimeMs: 0,
         spawnRemainingMs: 0,
+        spawnDurationMs: 0,
         activePace: "Standard",
         wave: 1,
         nextTruckId: 1,
@@ -1918,6 +1930,7 @@
         runTimeMs: state.runTimeMs,
         truckInputBlockedUntil: state.truckInputBlockedUntil,
         spawnRemainingMs: state.spawnRemainingMs,
+        spawnDurationMs: state.spawnDurationMs,
         wave: state.wave,
         streak: state.streak,
         ordersCompleted: state.ordersCompleted,
@@ -2108,17 +2121,23 @@
           patienceDurationMs: 1000,
           patienceRemainingMs: 1000
         }],
-        spawnRemainingMs: 5000
+        spawnRemainingMs: 5000,
+        spawnDurationMs: 5000
       });
       const lastTruckTimeout = advanceRunTimers(lastTruckTimeoutState, 1000);
       check("An empty bay halves the remaining spawn countdown when its last truck times out",
         lastTruckTimeout.timeouts.length === 1 &&
         lastTruckTimeoutState.trucks.length === 0 &&
-        lastTruckTimeoutState.spawnRemainingMs === 2000);
-      const lastShipmentTimerState = createValidationState({ spawnRemainingMs: 4200 });
+        lastTruckTimeoutState.spawnRemainingMs === 2000 &&
+        lastTruckTimeoutState.spawnDurationMs === 5000);
+      const lastShipmentTimerState = createValidationState({
+        spawnRemainingMs: 4200,
+        spawnDurationMs: 8400
+      });
       halveSpawnCountdownWhenBayEmpties(lastShipmentTimerState, 1);
       check("An empty bay halves the remaining countdown after its last exact shipment",
-        lastShipmentTimerState.spawnRemainingMs === 2100);
+        lastShipmentTimerState.spawnRemainingMs === 2100 &&
+        lastShipmentTimerState.spawnDurationMs === 8400);
       const nonActiveTimeoutState = createValidationState({
         activeTruckId: "still-active",
         trucks: [
@@ -2144,7 +2163,8 @@
         })),
         activeTruckId: "bay-b",
         nextTruckId: 4,
-        spawnRemainingMs: 1000
+        spawnRemainingMs: 1000,
+        spawnDurationMs: 12000
       });
       const fullBayAdvance = advanceRunTimers(fullBayState, 1000);
       const retryInterval = fullBayState.spawnRemainingMs;
@@ -2155,6 +2175,7 @@
         retryInterval === 12000 &&
         retryAdvance.spawned &&
         fullBayState.trucks.length === 3 &&
+        fullBayState.spawnDurationMs === 12000 &&
         fullBayState.activeTruckId === "bay-b");
       const initialBayState = createValidationState();
       spawnInitialTruckBay(initialBayState);
@@ -2176,6 +2197,7 @@
         !initialBayAdvance.spawned &&
         initialBayState.trucks.length === 3 &&
         initialBayState.spawnRemainingMs === initialSpawnInterval &&
+        initialBayState.spawnDurationMs === initialSpawnInterval &&
         initialSpawnInterval === calculateSpawnIntervalMs("Standard", 1));
       const pausedState = createValidationState({
         isPaused: true,
@@ -2339,6 +2361,7 @@
         runTimeMs: state.runTimeMs,
         truckInputBlockedUntil: state.truckInputBlockedUntil,
         spawnRemainingMs: state.spawnRemainingMs,
+        spawnDurationMs: state.spawnDurationMs,
         wave: state.wave,
         streak: state.streak,
         ordersCompleted: state.ordersCompleted,
@@ -2431,6 +2454,7 @@
       state.isPaused = false;
       state.runTimeMs = 0;
       state.spawnRemainingMs = 0;
+      state.spawnDurationMs = 0;
       state.trucks = [];
       state.activeTruckId = null;
       state.nextTruckId = 1;

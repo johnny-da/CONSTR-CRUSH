@@ -149,3 +149,16 @@
 - **Summary:** Halved the remaining spawn countdown when the bay empties; added drag-to-stock removal for loaded bundles and slide-back feedback for invalid drops; retained uniform random material selection; moved the key run stats into a dedicated order-overview box; added the 3-second wave-up and new-high-score confetti animations.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; all 37 embedded checks passed. Browser checks confirmed correct and wrong bundle removal, invalid-drop return animation, the mobile HUD layout, empty-bay countdown halving, wave animation timing, and high-score confetti duration.
+
+## 2026-12-03 18:46:53 -07:00
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  remove the red text in the bundle drop spot.
+  swtich the spot of the new truck timer with the wave counter, and give the next truck timer a bar like the patience one has for the orders.
+  get rid of the Active and Select words on the orders, keep the function, the selection should be intuitive based on the blue and yellow colors.
+  get rid of the text below the patience timer "Loaded: ....."
+  ```
+- **Summary:** Removed the red wrong-material count and loaded-total line from each truck card, removed the visible Active/Select button suffixes while preserving selection styling and accessibility state, swapped the wave and next-truck positions, and added a patience-style spawn countdown bar with accessible remaining-time text.
+- **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
+- **Worked:** Yes; all 37 embedded checks passed. Browser checks confirmed the HUD order, synchronized timer text/bar progression, blue/yellow selection with `aria-pressed`, absence of removed text, and no horizontal overflow at 360 px.
