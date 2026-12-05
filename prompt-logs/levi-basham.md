@@ -211,3 +211,20 @@
 - **Summary:** Positioned the title-menu instructions button at the bottom-right, added an instructions button to the pause menu, and made both open the same dialog. Updated the specification and validation case V33.
 - **Files changed:** `index.html`; `spec.md`; `prompt-logs/levi-basham.md`.
 - **Worked:** Yes; all 40 embedded checks passed. Browser checks verified both buttons open/close the dialog, the title button's bottom-right alignment, and the paused timer remains unchanged while instructions are open.
+
+## 2026-12-04
+- **Entered by:** Levi Basham
+- **Verbatim prompt:**
+  ```
+  The README.md at the top of the repository should have:
+  - What the app does and who it is for
+  - How to use it, with at least two screenshots
+  - How to run it: the GitHub Pages address, or the packages to install and the command to start it
+  - A report of how each team member contributed (use the Repsonsibliites under the Team workflow part in the spec.md and look at the different prompt-logs and summarize what each person did (jake, johnny, and levi))
+  - Links to any outside resources and data sources you used
+  write it out in the README.md, making each bullet point a section
+  ask me any questions if you need my opinions or any more information
+  ```
+- **Summary:** Replaced the placeholder README with purpose, usage, screenshots, run, contribution, and resources sections; added title and gameplay screenshot files.
+- **Files changed:** `README.md`; `prompts.md`; `prompt-logs/levi-basham.md`; `screenshots/title-screen.png`; `screenshots/gameplay-screen.png`.
+- **Worked:** Yes; documentation is complete, both screenshots exist, `git diff --check` passed, and all 40 embedded app validation checks passed.

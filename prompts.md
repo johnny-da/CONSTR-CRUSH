@@ -125,3 +125,9 @@
 - **Asked:** Do not restart the new-truck timer when an order is completed.
 - **Changed:** Updated `index.html` so exact shipments preserve the current spawn countdown and `spec.md` to document and validate it.
 - **Worked:** Yes; all 34 embedded checks passed and browser validation confirmed the remaining spawn time was unchanged after an exact shipment.
+
+## 2026-12-04
+- **Entered by:** Levi Basham
+- **Asked:** Write the top-level `README.md` with the app purpose and audience, usage instructions and at least two screenshots, run instructions, team contributions summarized from the responsibilities and prompt logs, and outside resources and data sources.
+- **Changed:** Replaced the placeholder README with the requested documentation and added title-screen and gameplay screenshot files under `screenshots/`.
+- **Worked:** Yes; the README includes all requested sections and both screenshots, `git diff --check` passed, and all 40 embedded app validation checks passed.
